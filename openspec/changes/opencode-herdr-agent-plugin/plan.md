@@ -1073,7 +1073,7 @@ Adds:
 
 ### Changes Required:
 
-- [ ] 3.1 Herdr: split + rename
+- [x] 3.1 Herdr: split + rename
 
 **File**: `src/herdr.ts`
 
@@ -1089,7 +1089,7 @@ Argv verified against `herdr pane rename --help` / `herdr agent rename --help` (
 - `herdr pane rename <PANE_ID> [LABEL]...` takes the label as trailing words, so passing it as one argv entry keeps spaces exactly, with no shell involved. `--clear` removes the label.
 - `herdr agent rename <TARGET> <NAME>` renames an agent Herdr has already detected. The target is the agent's pane ID or current name. It is used by `/herdr-link` (6.4).
 
-- [ ] 3.2 Layout by placement + names + depth
+- [x] 3.2 Layout by placement + names + depth
 
 **File**: `src/spawn.ts`
 **Changes**: extract `createLayout` (also reused by `open` in phase 5) and add retry and depth.
@@ -1154,7 +1154,7 @@ export const depthOf = (db: Database, id: string) =>
      SELECT a.parent_id, up.d + 1 FROM agent a JOIN up ON a.child_id = up.id) SELECT max(d) d FROM up`).get(id)!.d
 ```
 
-- [ ] 3.3 Preference
+- [x] 3.3 Preference
 
 **File**: `src/lib.ts`
 
@@ -1200,7 +1200,7 @@ yield* ctx.session.hook("context", (e) => Effect.gen(function* () {
 
 The hook body is an `Effect.gen`, so the log runs in the host's runtime and logger. Avoid `Effect.runFork` inside plugin callbacks: it would start a separate runtime.
 
-- [ ] 3.4 Commands: `/herdr-spawn`, `/herdr-agents`
+- [x] 3.4 Commands: `/herdr-spawn`, `/herdr-agents`
 
 **File**: `src/lib.ts`
 
@@ -1256,7 +1256,7 @@ export const registerCommands = (ctx: Ctx, d: Deps) =>
 
 `index.ts` calls `yield* registerCommands(ctx, deps)`.
 
-- [ ] 3.5 Tests
+- [x] 3.5 Tests
 
 - `test/lib.test.ts`:
   - `sanitizeName` (uppercase, leading digit, > 32, invalid chars), `nextName`, `freeName` (free, taken → suffix, suffix also taken → time suffix)
@@ -1277,16 +1277,16 @@ export const registerCommands = (ctx: Ctx, d: Deps) =>
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] `bun test`
-- [ ] `bun run typecheck`
+- [x] `bun test`
+- [x] `bun run typecheck`
 - [ ] `bun run check-load`
 
 #### Manual Verification:
-- [ ] `placement: "pane", direction: "down"` → split under the caller pane with label `#N …`. `placement: "workspace"` → new workspace `<owner> #N`.
-- [ ] `focus: true` moves focus. Changing options in `opencode.jsonc` changes the defaults and the tool description.
-- [ ] The child spawns a grandchild → `… (agent #1.1)` / `<slug>-1-1`. A third level errors with "max agent depth 2 reached".
-- [ ] `prefer: "herdr"` + `agents: {plan: {prefer: "subagent"}}` → `build`, asked "research X in parallel", uses `herdr_spawn`, and `plan` uses `subagent`. The service log shows the `context tools` keys include `herdr_spawn` and `subagent`.
-- [ ] A built-in `general` subagent spawns → the agent is listed in the main conversation.
+- [x] `placement: "pane", direction: "down"` → split under the caller pane with label `#N …`. `placement: "workspace"` → new workspace `<owner> #N`.
+- [x] `focus: true` moves focus. Changing options in `opencode.jsonc` changes the defaults and the tool description.
+- [x] The child spawns a grandchild → `… (agent #1.1)` / `<slug>-1-1`. A third level errors with "max agent depth 2 reached".
+- [x] `prefer: "herdr"` + `agents: {plan: {prefer: "subagent"}}` → `build`, asked "research X in parallel", uses `herdr_spawn`, and `plan` uses `subagent`. The service log shows the `context tools` keys include `herdr_spawn` and `subagent`.
+- [x] A built-in `general` subagent spawns → the agent is listed in the main conversation.
 - [ ] `/herdr-` autocompletes both commands. `/herdr-spawn --pane --down fix the flaky test` → split below, exact task text, no model turn in the parent, note `[herdr] spawned #N …`. `/herdr-agents` → status note.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
