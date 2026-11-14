@@ -1051,9 +1051,9 @@ The insert at step 5 can't fail independently in the fake setup. Cover its rollb
 #### Manual Verification:
 - [x] In a Herdr-pane conversation: "spawn a Herdr agent to list the files in src" → new tab in the same workspace, no focus change, task running in it.
 - [x] Session list shows `<parent title> (agent #1): <title>`, the Herdr tab reads `#1 <title>`, and `herdr agent list` shows `<slug>-1`.
-- [ ] No permission prompt. Add `{ "action": "herdr_spawn", "resource": "*", "effect": "ask" }` to `permissions` → the next spawn prompts.
-- [ ] The child, asked "who is your parent?", answers from its link block. Move the child pane to another workspace (`herdr pane move`) → the parent's `herdr_agents` shows the new location.
-- [ ] Desktop app → spawn opens a new workspace labelled `<owner> #N`. `fallback: "error"` → tool error.
+- [x] No permission prompt. Add `{ "action": "herdr_spawn", "resource": "*", "effect": "ask" }` to `permissions` → the next spawn prompts.
+- [x] The child, asked "who is your parent?", answers from its link block. Move the child pane to another workspace (`herdr pane move`) → the parent's `herdr_agents` shows the new location.
+- [x] Desktop app → spawn opens a new workspace labelled `<owner> #N`. `fallback: "error"` → tool error.
 - [ ] `herdr server stop` + `herdr` → the child pane resumes the same session, and the parent still lists it.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
