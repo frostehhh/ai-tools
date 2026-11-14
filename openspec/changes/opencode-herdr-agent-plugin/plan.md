@@ -766,7 +766,7 @@ First layout change: tab placement plus `fallback`, permission assert, steps 1�
 
 ### Changes Required:
 
-- [ ] 2.1 Naming + merge + description
+- [x] 2.1 Naming + merge + description
 
 **File**: `src/lib.ts`
 **Changes**: add after `linkBlock`.
@@ -821,7 +821,7 @@ export function spawnDescription(o: Resolved) {
 }
 ```
 
-- [ ] 2.2 Herdr layout calls
+- [x] 2.2 Herdr layout calls
 
 **File**: `src/herdr.ts`
 **Changes**: extend `herdr(run)`.
@@ -841,7 +841,7 @@ agentStart: (o: { name: string; pane: string; sessionID: string; timeoutMs: numb
 paneClose: (pane: string) => call(["pane", "close", pane]),
 ```
 
-- [ ] 2.3 DB sequence
+- [x] 2.3 DB sequence
 
 **File**: `src/db.ts`
 
@@ -853,7 +853,7 @@ export function nextSeq(db: Database, parentID: string): { n: number; path: stri
 }
 ```
 
-- [ ] 2.4 Spawn flow
+- [x] 2.4 Spawn flow
 
 **File**: `src/spawn.ts`
 **Changes**: new. Uses `Effect.acquireRelease`-style compensations through an explicit undo stack inside `Effect.onExit`, so failure and interruption both roll back.
@@ -928,7 +928,7 @@ Helpers in the same file:
 - `parseModel("provider/model#variant")` → `{providerID, id, variant?}`.
 
 
-- [ ] 2.5 Register tool
+- [x] 2.5 Register tool
 
 **File**: `src/index.ts`
 **Changes**: inside the transform, add:
@@ -940,7 +940,7 @@ editor.add({
 })
 ```
 
-- [ ] 2.6 Fixtures + tests
+- [x] 2.6 Fixtures + tests
 
 **Files**: `test/fixtures/{tab_created,workspace_created,agent_started,agent_not_ready}.json`. Record them live in a throwaway workspace (`herdr workspace create --label fixture --no-focus`, then `tab create`, `agent start … -- --version`), then close it.
 
@@ -1044,13 +1044,13 @@ The insert at step 5 can't fail independently in the fake setup. Cover its rollb
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] `bun test`
-- [ ] `bun run typecheck`
+- [x] `bun test`
+- [x] `bun run typecheck`
 - [ ] `bun run check-load` → `herdr_spawn`, `herdr_agents` listed
 
 #### Manual Verification:
-- [ ] In a Herdr-pane conversation: "spawn a Herdr agent to list the files in src" → new tab in the same workspace, no focus change, task running in it.
-- [ ] Session list shows `<parent title> (agent #1): <title>`, the Herdr tab reads `#1 <title>`, and `herdr agent list` shows `<slug>-1`.
+- [x] In a Herdr-pane conversation: "spawn a Herdr agent to list the files in src" → new tab in the same workspace, no focus change, task running in it.
+- [x] Session list shows `<parent title> (agent #1): <title>`, the Herdr tab reads `#1 <title>`, and `herdr agent list` shows `<slug>-1`.
 - [ ] No permission prompt. Add `{ "action": "herdr_spawn", "resource": "*", "effect": "ask" }` to `permissions` → the next spawn prompts.
 - [ ] The child, asked "who is your parent?", answers from its link block. Move the child pane to another workspace (`herdr pane move`) → the parent's `herdr_agents` shows the new location.
 - [ ] Desktop app → spawn opens a new workspace labelled `<owner> #N`. `fallback: "error"` → tool error.
