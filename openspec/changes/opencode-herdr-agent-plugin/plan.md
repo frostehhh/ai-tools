@@ -108,7 +108,7 @@ Wire options → Herdr CLI → SQLite → opencode session → tool + context ho
 
 ### Changes Required:
 
-- [ ] 1.1 Repo scaffold
+- [x] 1.1 Repo scaffold
 
 **Files**: `package.json`, `tsconfig.json`, `.gitignore`, `LICENSE` (MIT, author `frostehhh`), `README.md` (stub)
 **Changes**: new repo next to opencode-summary. `git init`, `bun install`.
@@ -154,7 +154,7 @@ Wire options → Herdr CLI → SQLite → opencode session → tool + context ho
 
 `.gitignore`: `node_modules/`, `*.db*`, `.DS_Store`.
 
-- [ ] 1.2 Pure lib: options, envelope, caller pick, locate, link block
+- [x] 1.2 Pure lib: options, envelope, caller pick, locate, link block
 
 **File**: `src/lib.ts`
 **Changes**: new.
@@ -270,7 +270,7 @@ export function linkBlock(l: { self?: AgentRow; children: readonly AgentRow[] })
 }
 ```
 
-- [ ] 1.3 Herdr runner
+- [x] 1.3 Herdr runner
 
 **File**: `src/herdr.ts`
 **Changes**: new. `Bun.spawn` with a scrubbed env. `Effect.tryPromise` passes an `AbortSignal` that aborts when the fiber is interrupted.
@@ -346,7 +346,7 @@ export type Herdr = ReturnType<typeof herdr>
 
 The protocol check runs once per plugin load: `ready` remembers a success in a flag. (`Effect.cached` would not work here: it returns a new memoized effect each time it is run, so wrapping it inside `ready` would re-check on every call.)
 
-- [ ] 1.4 DB
+- [x] 1.4 DB
 
 **File**: `src/db.ts`
 **Changes**: new. Schema v1 in full (design "Relationship store").
@@ -404,7 +404,7 @@ export const updateLocation = (db: Database, childID: string, l: Location) =>
 export const remove = (db: Database, childID: string) => db.query("DELETE FROM agent WHERE child_id = ?").run(childID)
 ```
 
-- [ ] 1.5 Registry, session helpers
+- [x] 1.5 Registry, session helpers
 
 **File**: `src/registry.ts`
 
@@ -462,7 +462,7 @@ Its caller converts the `DateTime.Utc` values with `DateTime.toEpochMillis`.
 
 `isSessionNotFound` also goes into `lib.ts` now, because `statusOf` uses it (the code and the facts behind it are in 6.3). Add a `lib.test.ts` case: `{_tag: "SessionNotFoundError"}` → true, `{_tag: "HttpClientError"}` → false, `undefined` → false.
 
-- [ ] 1.6 `herdr_agents`
+- [x] 1.6 `herdr_agents`
 
 **File**: `src/agents.ts`
 
@@ -501,7 +501,7 @@ export const agents = (d: Deps, sessionID: string) =>
 
 `owner` rule: a plugin agent (it has a row) lists its own children, and any other session lists the children of its root.
 
-- [ ] 1.7 Plugin entry + context hook
+- [x] 1.7 Plugin entry + context hook
 
 **File**: `src/index.ts`
 
@@ -543,7 +543,7 @@ export default Plugin.define({
 
 Output schema: omit `output` (it is optional in `Tool.Info`) and return plain JSON. If `tc`'s ID types complain, cast with `as any` at the boundary. Add a typed `Schema` output only if typecheck requires it.
 
-- [ ] 1.8 Dev scripts
+- [x] 1.8 Dev scripts
 
 **File**: `scripts/check-load.ts`
 
@@ -561,7 +561,7 @@ if (me?.state?.status !== "active") process.exit(1)
 
 **File**: `scripts/dev-link.ts`: `bun run dev:link <parentID> <childID> [path]` inserts `{origin: "linked", kind: null, n, path, name: "dev-<n>", created_at: Date.now()}` through `connect()` and `db.insert`.
 
-- [ ] 1.9 Fixtures + tests
+- [x] 1.9 Fixtures + tests
 
 **Files**: `test/fixtures/{agent_list,pane_info,pane_not_found,api_schema}.json`. Record them live with `herdr agent list > test/fixtures/agent_list.json` etc. Trim to 3 panes (one opencode in focus, one opencode not in focus, one claude) and anonymise the session IDs to `ses_root`, `ses_child`, `ses_other`.
 
@@ -738,22 +738,22 @@ The protocol check needs an `api schema` route. Every fake runner includes `"api
 
 **File**: `test/agents.test.ts`: cases `here` found / "no pane", parent + children with status, moved pane → `updateLocation`, Herdr unreachable → `Tool.Error` message "Herdr is not reachable".
 
-- [ ] 1.10 README stub
+- [x] 1.10 README stub
 
 **File**: `README.md`: what it is, dev install (the `opencode.jsonc` entry with an absolute path), `bun test`, `bun run check-load`.
 
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `bun test`
-- [ ] Types: `bun run typecheck`
+- [x] Tests pass: `bun test`
+- [x] Types: `bun run typecheck`
 - [ ] Plugin loads: `bun run check-load` → `active`
 
 #### Manual Verification:
-- [ ] Add the dev entry to `~/.config/opencode/opencode.jsonc` and restart the service. In a Herdr-pane conversation, ask "call herdr_agents" → `here` matches the current pane, tab and workspace (compare with `herdr agent list`).
-- [ ] From the desktop app → `here: "no pane"`.
-- [ ] `bun run dev:link <this ses> <other ses>` → next turn, ask "what are your Herdr links?" → both sessions answer from the link block. `herdr_agents` in each shows the other with status and location.
-- [ ] `/compact` the parent → it still names the link. Fork the parent → the fork has no link block.
+- [x] Add the dev entry to `~/.config/opencode/opencode.jsonc` and restart the service. In a Herdr-pane conversation, ask "call herdr_agents" → `here` matches the current pane, tab and workspace (compare with `herdr agent list`).
+- [x] From the desktop app → `here: "no pane"`.
+- [x] `bun run dev:link <this ses> <other ses>` → next turn, ask "what are your Herdr links?" → both sessions answer from the link block. `herdr_agents` in each shows the other with status and location.
+- [x] `/compact` the parent → it still names the link. Fork the parent → the fork has no link block.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
