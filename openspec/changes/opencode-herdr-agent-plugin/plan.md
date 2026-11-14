@@ -1287,7 +1287,7 @@ export const registerCommands = (ctx: Ctx, d: Deps) =>
 - [x] The child spawns a grandchild → `… (agent #1.1)` / `<slug>-1-1`. A third level errors with "max agent depth 2 reached".
 - [x] `prefer: "herdr"` + `agents: {plan: {prefer: "subagent"}}` → `build`, asked "research X in parallel", uses `herdr_spawn`, and `plan` uses `subagent`. The service log shows the `context tools` keys include `herdr_spawn` and `subagent`.
 - [x] A built-in `general` subagent spawns → the agent is listed in the main conversation.
-- [ ] `/herdr-` autocompletes both commands. `/herdr-spawn --pane --down fix the flaky test` → split below, exact task text, no model turn in the parent, note `[herdr] spawned #N …`. `/herdr-agents` → status note.
+- [x] `/herdr-` autocompletes both commands. `/herdr-spawn --pane --down fix the flaky test` → split below, exact task text, no model turn in the parent, note `[herdr] spawned #N …`. `/herdr-agents` → status note.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
