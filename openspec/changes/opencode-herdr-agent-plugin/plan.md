@@ -1557,7 +1557,7 @@ Adds:
 
 ### Changes Required:
 
-- [ ] 6.1 DB
+- [x] 6.1 DB
 
 **File**: `src/db.ts`
 
@@ -1576,7 +1576,7 @@ export const removeClosed = (db: Database, owner?: string) =>
          : db.query("DELETE FROM agent WHERE closed_at IS NOT NULL").run()).changes
 ```
 
-- [ ] 6.2 Report
+- [x] 6.2 Report
 
 **File**: `src/report.ts`
 
@@ -1591,7 +1591,7 @@ export const report = (d: Deps, caller: string, i: typeof ReportInput.Type) => E
 }).pipe(Effect.mapError(toolErr))
 ```
 
-- [ ] 6.3 Lifecycle: deletion + sweep
+- [x] 6.3 Lifecycle: deletion + sweep
 
 **File**: `src/lifecycle.ts`
 
@@ -1649,7 +1649,7 @@ Facts (`@opencode/client/dist/effect/client.d.ts:448`, `@opencode/protocol/dist/
 
 `statusOf` (phase 1, `src/session.ts`) uses the same check: it reports `missing` only for not-found, and `unknown` for any other error.
 
-- [ ] 6.4 Link / unlink
+- [x] 6.4 Link / unlink
 
 **File**: `src/link.ts`
 
@@ -1713,7 +1713,7 @@ Herdr name for linked agents (decided): if the child is open in a Herdr pane tha
 
 `unlink` also allows a child to unlink itself from its parent with `/herdr-unlink <parentID>`. In that case `ref` is the parent's ID, so add a check: if `db.get(d.db, me)?.parent_id === ref`, use the caller's own row.
 
-- [ ] 6.5 Commands
+- [x] 6.5 Commands
 
 **File**: `src/lib.ts`
 
@@ -1727,14 +1727,14 @@ They accept `--as child|parent`, `--rename` and `--closed` in any order, plus ex
 **File**: `src/commands.ts`
 **Changes**: add `herdr-link`, `herdr-unlink` and `herdr-agents-prune`. Each parses its arguments, calls `link` / `unlink` / `sweep(d, {closed, owner: me})`, and replies with `notify` to the invoking session, e.g. `[herdr] pruned: 1 deleted child, 0 deleted parents, 2 closed`. Errors are shown as notes.
 
-- [ ] 6.6 Register
+- [x] 6.6 Register
 
 **File**: `src/index.ts`
 **Changes**:
 - Add the `report` tool: "Send a result or message to the conversation that spawned or linked you. wake (default true) starts its next turn."
 - `yield* startLifecycle(ctx, deps)`.
 
-- [ ] 6.7 Tests
+- [x] 6.7 Tests
 
 - `test/lib.test.ts`: report and notice texts, `parseLinkArgs` (default `child`, `--as parent`, `--rename`, missing ref, two refs), `parsePruneArgs`.
 - `test/report.test.ts`:
@@ -1758,16 +1758,16 @@ They accept `--as child|parent`, `--rename` and `--closed` in any order, plus ex
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] `bun test`
-- [ ] `bun run typecheck`
+- [x] `bun test`
+- [x] `bun run typecheck`
 
 #### Manual Verification:
-- [ ] A child calls `herdr_report` → the idle parent wakes and handles it. With `wake: false` → the parent sees it on its next turn.
-- [ ] Delete the parent → the child gets the note, its link block is gone, and `herdr_report` errors "no parent".
-- [ ] Delete a child session → the parent's next turn shows `[herdr] agent #1 (ses_…) was deleted`.
-- [ ] Open `opencode` in a plain Herdr tab and run `/herdr-link w2:p3 --as parent` from it → its link block and `herdr_agents` show the new parent, the parent gets a note, and `herdr agent list` now shows the pane named `<slug>-N`. `herdr_close` on it is refused.
-- [ ] `/herdr-unlink #N` → both link blocks drop it, and the pane keeps running.
-- [ ] Stop the service, delete a linked session with the opencode CLI, restart → the startup sweep removes it. Alternatively `/herdr-agents-prune` reports the counts.
+- [x] A child calls `herdr_report` → the idle parent wakes and handles it. With `wake: false` → the parent sees it on its next turn.
+- [x] Delete the parent → the child gets the note, its link block is gone, and `herdr_report` errors "no parent".
+- [x] Delete a child session → the parent's next turn shows `[herdr] agent #1 (ses_…) was deleted`.
+- [x] Open `opencode` in a plain Herdr tab and run `/herdr-link w2:p3 --as parent` from it → its link block and `herdr_agents` show the new parent, the parent gets a note, and `herdr agent list` now shows the pane named `<slug>-N`. `herdr_close` on it is refused.
+- [x] `/herdr-unlink #N` → both link blocks drop it, and the pane keeps running.
+- [x] Stop the service, delete a linked session with the opencode CLI, restart → the startup sweep removes it. Alternatively `/herdr-agents-prune` reports the counts.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
