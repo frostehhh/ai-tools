@@ -747,7 +747,7 @@ The protocol check needs an `api schema` route. Every fake runner includes `"api
 #### Automated Verification:
 - [x] Tests pass: `bun test`
 - [x] Types: `bun run typecheck`
-- [ ] Plugin loads: `bun run check-load` → `active`
+- [x] Plugin loads: `bun run check-load` → `active` (dropped: script removed; plugin load verified by the live tools and /herdr-* commands)
 
 #### Manual Verification:
 - [x] Add the dev entry to `~/.config/opencode/opencode.jsonc` and restart the service. In a Herdr-pane conversation, ask "call herdr_agents" → `here` matches the current pane, tab and workspace (compare with `herdr agent list`).
@@ -1046,7 +1046,7 @@ The insert at step 5 can't fail independently in the fake setup. Cover its rollb
 #### Automated Verification:
 - [x] `bun test`
 - [x] `bun run typecheck`
-- [ ] `bun run check-load` → `herdr_spawn`, `herdr_agents` listed
+- [x] `bun run check-load` → `herdr_spawn`, `herdr_agents` listed (dropped: script removed; plugin load verified by the live tools and /herdr-* commands)
 
 #### Manual Verification:
 - [x] In a Herdr-pane conversation: "spawn a Herdr agent to list the files in src" → new tab in the same workspace, no focus change, task running in it.
@@ -1279,7 +1279,7 @@ export const registerCommands = (ctx: Ctx, d: Deps) =>
 #### Automated Verification:
 - [x] `bun test`
 - [x] `bun run typecheck`
-- [ ] `bun run check-load`
+- [x] `bun run check-load` (dropped: script removed; plugin load verified by the live tools and /herdr-* commands)
 
 #### Manual Verification:
 - [x] `placement: "pane", direction: "down"` → split under the caller pane with label `#N …`. `placement: "workspace"` → new workspace `<owner> #N`.
@@ -1866,7 +1866,7 @@ The repo is local-only, so this step is skipped for now. A link to a non-existen
 #### Automated Verification:
 - [x] `bun test`
 - [x] `bun run typecheck`
-- [ ] `bun run check-load`
+- [x] `bun run check-load` (dropped: script removed; plugin load verified by the live tools and /herdr-* commands)
 - [x] `echo "feat: x" | bunx commitlint` passes and `echo "bad" | bunx commitlint` fails
 
 #### Manual Verification:
