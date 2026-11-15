@@ -1420,7 +1420,7 @@ Close only the agent's pane (with optional `delete`). Open recovers an agent who
 
 ### Changes Required:
 
-- [ ] 5.1 DB
+- [x] 5.1 DB
 
 **File**: `src/db.ts`
 
@@ -1431,7 +1431,7 @@ export const reopen = (db: Database, id: string, l: { workspaceID: string; tabID
     .run(l.workspaceID, l.tabID, l.paneID, kind, name, id)
 ```
 
-- [ ] 5.2 Notice text
+- [x] 5.2 Notice text
 
 **File**: `src/lib.ts`
 
@@ -1450,7 +1450,7 @@ export function noticeText(ev: "closed" | "deleted-close" | "reopened" | "child-
 }
 ```
 
-- [ ] 5.3 Close
+- [x] 5.3 Close
 
 **File**: `src/close.ts`
 
@@ -1478,7 +1478,7 @@ The linked-agent refusal (`kind === null`) is added in phase 6, when linking exi
 if (row.kind === null) return yield* new Tool.Error({ message: "linked agent: close its pane in Herdr or /herdr-unlink" })
 ```
 
-- [ ] 5.4 Open
+- [x] 5.4 Open
 
 **File**: `src/open.ts`
 
@@ -1507,14 +1507,14 @@ export const open = (d: Deps, tc: Tool.Context, i: typeof OpenInput.Type) => Eff
 }).pipe(Effect.mapError(toolErr))
 ```
 
-- [ ] 5.5 Register
+- [x] 5.5 Register
 
 **File**: `src/index.ts`
 **Changes**: add `close` and `open` tools.
 - `close`: "Close one of your Herdr agents' pane (only its pane; the tab/workspace goes away by itself if empty). The session is kept unless delete: true."
 - `open`: "Reopen one of your Herdr agents whose pane is gone, in a new tab (or placement)."
 
-- [ ] 5.6 Tests
+- [x] 5.6 Tests
 
 - `test/close.test.ts`:
   - live pane → `pane close <pane>` + `closed_at` set
@@ -1533,13 +1533,13 @@ export const open = (d: Deps, tc: Tool.Context, i: typeof OpenInput.Type) => Eff
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] `bun test`
-- [ ] `bun run typecheck`
+- [x] `bun test`
+- [x] `bun run typecheck`
 
 #### Manual Verification:
-- [ ] Untouched tab: close → tab gone. The user splits the agent's tab first: close → only the agent pane goes and the user pane stays.
-- [ ] Ask the parent to have a `general` subagent close agent #1 → the parent's next turn shows `[herdr] agent #1 closed`, and its link block shows `(closed)`.
-- [ ] After close, `herdr_open` → new tab `#1 <title>` running the same session. `delete: true` → the session is gone from the session list.
+- [x] Untouched tab: close → tab gone. The user splits the agent's tab first: close → only the agent pane goes and the user pane stays.
+- [x] Ask the parent to have a `general` subagent close agent #1 → the parent's next turn shows `[herdr] agent #1 closed`, and its link block shows `(closed)`.
+- [x] After close, `herdr_open` → new tab `#1 <title>` running the same session. `delete: true` → the session is gone from the session list.
 - [ ] After `herdr server stop` + `herdr`: the tab label is kept, the Herdr name is gone, and `herdr_close` still finds the pane by session.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
