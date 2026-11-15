@@ -1871,7 +1871,7 @@ The repo is local-only, so this step is skipped for now. A link to a non-existen
 
 #### Manual Verification:
 - [x] `/herdr-agents-purge` → the note shows the count, `~/.local/share/opencode-herdr-agents` is gone, and later `herdr_*` calls error until the plugin is reloaded.
-- [ ] README reviewed: every option, tool and command is documented.
+- [x] README reviewed: every option, tool and command is documented.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
