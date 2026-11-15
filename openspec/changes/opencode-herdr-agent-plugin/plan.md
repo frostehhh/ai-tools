@@ -1300,7 +1300,7 @@ The parent steers the agent and collects results. `wait` subscribes first, reads
 
 ### Changes Required:
 
-- [ ] 4.1 Lib
+- [x] 4.1 Lib
 
 **File**: `src/lib.ts`
 
@@ -1319,7 +1319,7 @@ export function lastAssistantText(messages: readonly any[]): string | undefined 
 export const outcomeToStatus = (o?: string): WaitStatus => (o === "failed" ? "failed" : o === "interrupted" ? "interrupted" : "idle")
 ```
 
-- [ ] 4.2 Send
+- [x] 4.2 Send
 
 **File**: `src/send.ts`
 
@@ -1339,7 +1339,7 @@ export const send = (d: Deps, caller: string, i: typeof SendInput.Type) => owned
 
 `owned` moves to `src/session.ts` in this phase and is reused by close, open and report.
 
-- [ ] 4.3 Wait
+- [x] 4.3 Wait
 
 **File**: `src/wait.ts`
 
@@ -1377,14 +1377,14 @@ const eventToOutput = (e: any): WaitOutput =>
 
 `Stream.runHead` returns `Option<A>`. `Effect.raceAll`, `Schedule.spaced` and `Effect.repeat({until, schedule})` exist in effect 4.1.0 with these shapes.
 
-- [ ] 4.4 Register
+- [x] 4.4 Register
 
 **File**: `src/index.ts`
 **Changes**: add `send` and `wait` tools.
 - `send`: "Send a prompt to one of your Herdr agents (#N, name or session ID). delivery: queue (default) or steer."
 - `wait`: "Wait until one of your Herdr agents finishes its current work and return its last answer. Returns status idle | failed | interrupted | blocked (needs the user in its pane) | timeout."
 
-- [ ] 4.5 Tests
+- [x] 4.5 Tests
 
 - `test/lib.test.ts`:
   - `isRunning`: busy only → true; idle < busy → true; idle ≥ busy → false; none → false
@@ -1402,12 +1402,12 @@ const eventToOutput = (e: any): WaitOutput =>
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] `bun test`
-- [ ] `bun run typecheck`
+- [x] `bun test`
+- [x] `bun run typecheck`
 
 #### Manual Verification:
-- [ ] Spawn with a task → `herdr_wait` returns the child's final answer. A `herdr_send` follow-up shows in the child pane, and `herdr_wait` returns the new answer.
-- [ ] Child asks for a permission (e.g. a `shell` `ask` rule) → `wait` returns `blocked` within ~3 s.
+- [x] Spawn with a task → `herdr_wait` returns the child's final answer. A `herdr_send` follow-up shows in the child pane, and `herdr_wait` returns the new answer.
+- [x] Child asks for a permission (e.g. a `shell` `ask` rule) → `wait` returns `blocked` within ~3 s.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
