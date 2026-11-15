@@ -1054,7 +1054,7 @@ The insert at step 5 can't fail independently in the fake setup. Cover its rollb
 - [x] No permission prompt. Add `{ "action": "herdr_spawn", "resource": "*", "effect": "ask" }` to `permissions` → the next spawn prompts.
 - [x] The child, asked "who is your parent?", answers from its link block. Move the child pane to another workspace (`herdr pane move`) → the parent's `herdr_agents` shows the new location.
 - [x] Desktop app → spawn opens a new workspace labelled `<owner> #N`. `fallback: "error"` → tool error.
-- [ ] `herdr server stop` + `herdr` → the child pane resumes the same session, and the parent still lists it.
+- [x] `herdr server stop` + `herdr` → the child pane resumes the same session, and the parent still lists it.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
@@ -1540,7 +1540,7 @@ export const open = (d: Deps, tc: Tool.Context, i: typeof OpenInput.Type) => Eff
 - [x] Untouched tab: close → tab gone. The user splits the agent's tab first: close → only the agent pane goes and the user pane stays.
 - [x] Ask the parent to have a `general` subagent close agent #1 → the parent's next turn shows `[herdr] agent #1 closed`, and its link block shows `(closed)`.
 - [x] After close, `herdr_open` → new tab `#1 <title>` running the same session. `delete: true` → the session is gone from the session list.
-- [ ] After `herdr server stop` + `herdr`: the tab label is kept, the Herdr name is gone, and `herdr_close` still finds the pane by session.
+- [x] After `herdr server stop` + `herdr`: the tab label is kept, the Herdr name is gone, and `herdr_close` still finds the pane by session.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
