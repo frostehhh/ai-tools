@@ -1780,7 +1780,7 @@ Uninstall path, repo conventions copied from opencode-summary, CI, and the ai-to
 
 ### Changes Required:
 
-- [ ] 7.1 Purge
+- [x] 7.1 Purge
 
 **File**: `src/purge.ts`
 
@@ -1802,11 +1802,11 @@ The DB lives in its own directory, `opencode-herdr-agents/`. With a custom `dbPa
 - The context hook returns early when purged.
 - Register the `herdr-agents-purge` command.
 
-- [ ] 7.2 README
+- [x] 7.2 README
 
 **File**: `README.md`: install (local path; npm once published), options table with defaults, tools, commands with flags, naming scheme, `prefer` / `guidance` (global and `agents.<id>`) examples, and the permissions section (allowed by default, plus the `ask` / `deny` examples from design "When to prefer…"). Also Herdr restart behaviour (labels kept, names not), link awareness, and uninstall (`/herdr-agents-purge` → `opencode plugin remove opencode-herdr-agents`; fallback `rm -r ~/.local/share/opencode-herdr-agents`).
 
-- [ ] 7.3 Repo conventions (local-only repo)
+- [x] 7.3 Repo conventions (local-only repo)
 
 The repo stays local for now (decided): no GitHub remote, no CI, no npm publishing.
 
@@ -1854,7 +1854,7 @@ The repo is local-only, so this step is skipped for now. A link to a non-existen
 +- [opencode-herdr-agents](https://github.com/frostehhh/opencode-herdr-agents): opencode server plugin to spawn and coordinate opencode agents in Herdr tabs, panes and workspaces.
 ```
 
-- [ ] 7.5 Tests
+- [x] 7.5 Tests
 
 **File**: `test/purge.test.ts`:
 - Temp-dir DB via `connect(tmp/agents.db)` with 2 rows → `purge` → the directory is gone, the note says "Purged 2", and `state.purged` is true.
@@ -1864,13 +1864,13 @@ The repo is local-only, so this step is skipped for now. A link to a non-existen
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] `bun test`
-- [ ] `bun run typecheck`
+- [x] `bun test`
+- [x] `bun run typecheck`
 - [ ] `bun run check-load`
-- [ ] `echo "feat: x" | bunx commitlint` passes and `echo "bad" | bunx commitlint` fails
+- [x] `echo "feat: x" | bunx commitlint` passes and `echo "bad" | bunx commitlint` fails
 
 #### Manual Verification:
-- [ ] `/herdr-agents-purge` → the note shows the count, `~/.local/share/opencode-herdr-agents` is gone, and later `herdr_*` calls error until the plugin is reloaded.
+- [x] `/herdr-agents-purge` → the note shows the count, `~/.local/share/opencode-herdr-agents` is gone, and later `herdr_*` calls error until the plugin is reloaded.
 - [ ] README reviewed: every option, tool and command is documented.
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
