@@ -1522,7 +1522,7 @@ Operational endpoints, the run summary in the UI, and documentation for daily us
 
 ### Changes Required:
 
-- [ ] 5.1 Reapply reminders
+- [x] 5.1 Reapply reminders
 
 **File**: `<tool>/calendar.js`, `<tool>/server.js`
 
@@ -1551,7 +1551,7 @@ app.post('/api/reapply-reminders', async (req, res) => {
 
 The resulting calendar change shows up in the next delta with unchanged fields, so it causes no writes.
 
-- [ ] 5.2 Legacy cleanup
+- [x] 5.2 Legacy cleanup
 
 **File**: `<tool>/legacy.js` (new), `<tool>/server.js`
 
@@ -1594,12 +1594,12 @@ app.post('/api/cleanup-legacy', async (req, res) => {
 
 `confirm: true` requires the `ids` from the dry run; no IDs means nothing is deleted. This is the only code that touches `primary`.
 
-- [ ] 5.3 UI
+- [x] 5.3 UI
 
 **File**: `<tool>/public/index.html`
 **Changes**: page title and heading without "demo"; `#sync-result` shows `created`, `updated`, `deleted`, `pulled`, `conflicts`, and errors; badge shows running/active and the interval (Phase 1); a "Preview legacy cleanup" button calls the dry run and lists events; "Delete these" sends `{ confirm: true, ids }` with the previewed IDs; a "Reapply reminders" button.
 
-- [ ] 5.4 Docs
+- [x] 5.4 Docs
 
 **File**: `<tool>/.env.example`, `<tool>/README.md`, `<tool>/AGENTS.md`
 **Changes**:
@@ -1607,7 +1607,7 @@ app.post('/api/cleanup-legacy', async (req, res) => {
 - `README.md`: rewrite as a tool for daily use. Cover setup, every `sync.config.json` key, the date mapping table, reminder presets and `byTag`, two-way rules (Notion wins conflicts, `markDropped`, `syncToken`), run lock and stale timeout, retries and timeouts, graceful shutdown, state file and how to reset it (delete `sync-state.json`; entries are re-adopted; delete it too if the "Notion Tasks" calendar was deleted), routes (`/api/sync`, `/api/sync-status`, `/api/reapply-reminders`, `/api/cleanup-legacy`, `/api/notion-to-google-calendar`), the cleanup flow, and `npm test`. Drop the 60 s, 09:00 UTC, 1 h, and `synced-tasks.json` notes.
 - `AGENTS.md`: drop "demo" framing; update the layout table to the module map above; Environment (config file first, env overrides, `zod`); replace "Behavior to preserve" with the new invariants (interval and lock from config, state in `sync-state.json` written atomically, baselines normalized, retries limited by method, only `cleanup-legacy` touches `primary`); Testing (`npm test`, the spike script, curl checks).
 
-- [ ] 5.5 Tests
+- [x] 5.5 Tests
 
 **File**: `<tool>/test/legacy.test.js` (new)
 
@@ -1627,7 +1627,7 @@ test('matches only old, live, untracked entries', () => {
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `npm test`
+- [x] Tests pass: `npm test`
 - [ ] Dry run deletes nothing: `curl -s -X POST localhost:3000/api/cleanup-legacy -H 'Content-Type: application/json' -d '{}'` returns `dryRun: true`
 
 #### Manual Verification:

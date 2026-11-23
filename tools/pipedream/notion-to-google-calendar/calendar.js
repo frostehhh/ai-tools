@@ -37,6 +37,9 @@ export function createCalendar(proxy) {
         if (err.status !== 404 && err.status !== 410) throw err;
       }
     },
+    async setReminders(calendarId, eventId, reminders) {
+      return call(`${eventsUrl(calendarId)}/${eventId}`, { method: 'PATCH', body: { reminders } });
+    },
     async ensureCalendar(name, timeZone) {
       const list = await call(`${BASE}/users/me/calendarList?maxResults=250`);
       const found = (list.items ?? []).find((c) => c.summary === name);

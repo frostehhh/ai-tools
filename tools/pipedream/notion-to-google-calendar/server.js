@@ -8,6 +8,8 @@ import { loadState, saveState } from './state.js';
 import { createNotion } from './notion.js';
 import { createCalendar } from './calendar.js';
 import { createSync, formatSummary } from './sync.js';
+import { resolveReminders } from './reminders.js';
+import { findLegacy } from './legacy.js';
 
 const config = loadConfig();
 const app = express();
@@ -128,6 +130,38 @@ app.post('/api/notion-to-google-calendar', async (req, res) => {
     res.json({ success: true, event });
   } catch (err) {
     console.error('Manual event creation failed:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/reapply-reminders', async (req, res) => {
+  const result = { updated: 0, errors: [] };
+  for (const [pageId, tracked] of Object.entries(state.pages)) {
+    try {
+      const t = await notion.getTask(pageId);
+      const kind = tracked.baseline.isDatetime ? 'timed' : 'allDay';
+      await calendar.setReminders(state.calendarId, tracked.eventId, resolveReminders(t, config.reminders, kind));
+      result.updated++;
+    } catch (err) {
+      result.errors.push({ pageId, error: err.message });
+    }
+  }
+  res.json(result);
+});
+
+app.post('/api/cleanup-legacy', async (req, res) => {
+  try {
+    const found = await findLegacy(proxy);
+    if (req.body?.confirm !== true) return res.json({ dryRun: true, count: found.length, events: found });
+    const ids = new Set(req.body.ids ?? []);
+    const targets = found.filter((e) => ids.has(e.id));
+    const errors = [];
+    for (const e of targets) {
+      try { await proxy.request('google_calendar', `https://www.googleapis.com/calendar/v3/calendars/primary/events/${e.id}`, { method: 'DELETE' }); }
+      catch (err) { if (err.status !== 404 && err.status !== 410) errors.push({ id: e.id, error: err.message }); }
+    }
+    res.json({ dryRun: false, deleted: targets.length - errors.length, errors });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });

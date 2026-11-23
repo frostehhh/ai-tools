@@ -1,21 +1,33 @@
-# Notion → Google Calendar (Pipedream Connect demo)
+# Notion ↔ Google Calendar sync
 
-Minimal Express app that uses Pipedream Connect to sync new Notion tasks to Google Calendar. Repo-wide rules are in the root `AGENTS.md`.
+Express app using Pipedream Connect for a two-way sync between a Notion database and a dedicated "Notion Tasks" Google Calendar. Repo-wide rules are in the root `AGENTS.md`. See `README.md` for behavior and config keys.
 
 ## Layout
 
 | File | Purpose |
 |------|---------|
-| `server.js` | Express backend: Connect tokens, account listing, Notion polling, Calendar event creation |
-| `public/index.html` | Single-page UI: connect accounts, sync status, "Sync Now", manual event form |
-| `.env` / `.env.example` | Config. `.env` holds real secrets and is gitignored. Never read it or commit it. |
-| `synced-tasks.json` | Generated state: Notion page IDs already synced. Delete it to re-sync everything. |
+| `server.js` | Routes, scheduler, lock wiring, shutdown |
+| `config.js` / `sync.config.json` | Defaults, env overrides, `zod` schema; committed config (no secrets) |
+| `proxy.js` | Pipedream proxy client: accounts, timeout, retry |
+| `lock.js` | Run lock with stale detection |
+| `reminders.js` | Presets, minutes, per-tag resolution |
+| `dates.js` | Zone-aware date helpers |
+| `mapping.js` | Notion ↔ Calendar field mapping and comparison |
+| `notion.js` / `calendar.js` | Provider clients (query/get/update, calendar CRUD, `syncToken` listing) |
+| `reconcile.js` | Pure `planActions` |
+| `state.js` | `sync-state.json`, atomic writes |
+| `sync.js` | One run: fetch, plan, execute, save |
+| `legacy.js` | Old `primary`-calendar entries |
+| `scripts/proxy-spike.js` | Checks proxy supports PATCH/DELETE/syncToken |
+| `test/*.test.js` | `node:test` suites |
+| `public/index.html` | UI |
+| `.env` / `.env.example` | Pipedream secrets and optional overrides. `.env` is gitignored. Never read it or commit it. |
 
 ## Run
 
 ```bash
 npm install
-npm run dev              # node server.js, default port 3000
+npm run dev              # default port 3000
 PORT=3001 npm run dev    # if 3000 is taken
 ```
 
@@ -23,34 +35,35 @@ Port 3000 is often used by another Next.js app on this machine. If `/api/*` retu
 
 ## Environment
 
-- Project `proj_Das5blo`, environment `development`. The free plan has no production access, so do not switch to `production`.
-- Required: `PIPEDREAM_CLIENT_ID`, `PIPEDREAM_CLIENT_SECRET`, `PIPEDREAM_PROJECT_ID`, `PIPEDREAM_ENVIRONMENT`.
-- Sync: `NOTION_DATABASE_ID`. Optional: `NOTION_TITLE_PROPERTY` (default `Name`), `NOTION_DATE_PROPERTY` (default `Due date`).
-- Add any new variable to `.env.example` too.
+- Config file first (`sync.config.json`), env overrides second, validated by `zod`. Add any new override to `.env.example`.
+- Project `proj_Das5blo`, environment `development`. The free plan has no production access.
+- Required env: `PIPEDREAM_CLIENT_ID`, `PIPEDREAM_CLIENT_SECRET`, `PIPEDREAM_PROJECT_ID`, `PIPEDREAM_ENVIRONMENT`.
 
 ## Pipedream SDK quirks
 
-The installed `@pipedream/sdk` is v1.8.x, an older API than the current docs show. Do not copy examples from the docs unchanged.
+The installed `@pipedream/sdk` is v1.8.x, older than the current docs. Do not copy examples from the docs unchanged.
 
-- Use `createBackendClient({ credentials: { clientId, clientSecret }, projectId, environment })`. There is no `PipedreamClient`, and the option is `environment`, not `projectEnvironment`.
-- Methods are flat: `createConnectToken`, `getAccounts`, `makeProxyRequest`. There is no `client.tokens`, `client.accounts`, or `client.proxy`.
-- Params and responses are snake_case: `external_user_id`, `expires_at`, `connect_link_url`.
-- `makeProxyRequest({ searchParams: { external_user_id, account_id } }, { url, options: { method, headers, body } })`. `body` must be a JSON string.
-- Check `node_modules/@pipedream/sdk/dist/server.d.ts` for real signatures before changing SDK calls.
+- Use `createBackendClient({ credentials: { clientId, clientSecret }, projectId, environment })`.
+- Methods are flat: `createConnectToken`, `getAccounts`, `makeProxyRequest`. Params and responses are snake_case.
+- `makeProxyRequest({ searchParams: { external_user_id, account_id } }, { url, options: { method, headers, body } })`; `body` is a JSON string.
+- Non-2xx responses throw `Error("HTTP error! status: <code>, ...")`; the status is only in the message (`proxy.js` extracts it). No timeout or abort signal, so timeouts are a `Promise.race`.
+- Check `node_modules/@pipedream/sdk/dist/server.d.ts` before changing SDK calls.
 
-## Behavior to preserve
+## Invariants
 
-- Polling (`setInterval`, 60s) runs only inside the local Node process. It stops when the server stops.
-- Dedupe relies on `synced-tasks.json`. Keep writes after each sync run.
-- `USER_ID` is hardcoded to `demo-user-1`. Replace it with real user IDs for any non-demo use.
-- Date-only Notion values default to 09:00 UTC. Events last 1 hour.
+- Poll interval, stale-lock timeout, and HTTP limits come from config. Runs never overlap.
+- State lives in `sync-state.json`, written atomically (tmp + rename) after each action.
+- Baselines are normalized: dates `YYYY-MM-DD`, datetimes UTC ISO.
+- Retries by method: `GET`/`PATCH`/`DELETE`/read-only `POST` on timeout, 429, 5xx; creating `POST` on 429 only.
+- Only `/api/cleanup-legacy` touches the `primary` calendar.
+- Notion wins conflicts. `patchEvent` never sends `reminders`.
 
 ## Testing
 
-No test suite. Verify by running the server and calling:
-
 ```bash
-curl -s localhost:3000/api/accounts
-curl -s "localhost:3000/api/token?app=google_calendar"
+npm test
+node scripts/proxy-spike.js [throwawayNotionPageId]
+curl -s localhost:3000/api/sync-status
 curl -s -X POST localhost:3000/api/sync
+curl -s -X POST localhost:3000/api/cleanup-legacy -H 'Content-Type: application/json' -d '{}'
 ```
