@@ -144,6 +144,40 @@ maps to:
 Path: `/Users/luiscapuyon/Obsidian/Odyssey/.notion/expenses.db` (use `sqlite3`). Tables: `merchants(name, tags JSON)`, `aliases(merchant_id, pattern, priority, hit_count, last_used_at)`, `import_log(line_hash, txn_date, raw_desc, amount, merchant_id, notion_page_id)`.
 Mapping data lives only in this database — never copy it into this skill. Never write to it before the user confirms.
 
+### Initialize (if the database is missing)
+
+If `expenses.db` does not exist, run `mkdir -p /Users/luiscapuyon/Obsidian/Odyssey/.notion` and create it with the schema below. Start empty: ask the user about every unmatched merchant (step 4) and build aliases as they confirm.
+
+```sql
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS merchants (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  tags TEXT NOT NULL,                -- JSON array, e.g. ["Food","Personal"]
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS aliases (
+  id INTEGER PRIMARY KEY,
+  merchant_id INTEGER NOT NULL REFERENCES merchants(id) ON DELETE CASCADE,
+  pattern TEXT NOT NULL UNIQUE,      -- uppercase LIKE pattern, e.g. 'GADC%'
+  priority INTEGER DEFAULT 0,
+  hit_count INTEGER DEFAULT 0,
+  last_used_at TEXT
+);
+CREATE TABLE IF NOT EXISTS import_log (
+  id INTEGER PRIMARY KEY,
+  line_hash TEXT NOT NULL UNIQUE,
+  txn_date TEXT NOT NULL,
+  raw_desc TEXT NOT NULL,
+  amount REAL NOT NULL,
+  merchant_id INTEGER REFERENCES merchants(id),
+  notion_page_id TEXT,
+  imported_at TEXT DEFAULT (datetime('now'))
+);
+```
+
+### Per-line steps
+
 For each parsed statement line (date, raw_desc, amount):
 1. **Skip non-expenses**: payments/credits (e.g. `PAYMENT - ...`). Log them in `import_log` with no merchant.
 2. **Duplicate check**: `line_hash = sha1("YYYY-MM-DD|RAW_DESC_UPPER|amount_2dp|seq")`, where `seq` = 1-based occurrence of the identical (date, desc, amount) within the pasted list. If it exists in `import_log`, skip and list under Skipped. For pending lines, also flag (and ask about) an existing entry with the same merchant within ±3 days and a close amount.
