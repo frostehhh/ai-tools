@@ -58,7 +58,7 @@ Presets: `light`, `standard` (default), `heavy`. All-day entries count back from
 ## How sync works
 
 - **Calendar delta:** Calendar changes are read with `syncToken`; the first run, or HTTP 410, does a full list. A full list adopts untracked events carrying a known `notionPageId`, so losing state never duplicates entries.
-- **Baselines:** `sync-state.json` stores the last-synced fields per page. A pure planner compares Notion, the calendar delta, and the baseline, so own writes never echo.
+- **Baselines:** `sync-state.db` (SQLite) stores the last-synced fields per page. A pure planner compares Notion, the calendar delta, and the baseline, so own writes never echo.
 - **Conflicts:** both sides changed → Notion wins, logged as `[conflict]`.
 - **Run lock:** runs never overlap (`POST /api/sync` returns 409 while busy). A lock older than `staleLockMinutes` is superseded and the old run aborts at its next step.
 - **Retries:** `GET`, `PATCH`, `DELETE`, and read-only `POST` retry on timeout, 429, 5xx with backoff. Creating `POST`s retry only on 429.
@@ -67,7 +67,7 @@ Presets: `light`, `standard` (default), `heavy`. All-day entries count back from
 
 ## State
 
-`sync-state.json` (gitignored, written atomically). To reset, delete it; entries are re-adopted on the next run. Delete it too if the "Notion Tasks" calendar was deleted.
+`sync-state.db` (SQLite via `better-sqlite3`, WAL mode, gitignored; tables `meta` and `pages`, one transaction per save). An old `sync-state.json` is imported once on first start and renamed to `sync-state.json.migrated`. To reset, stop the server and delete `sync-state.db*`; entries are re-adopted on the next run. Delete it too if the "Notion Tasks" calendar was deleted.
 
 ## Routes
 

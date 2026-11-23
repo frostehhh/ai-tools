@@ -4,7 +4,7 @@ import { createBackendClient } from '@pipedream/sdk';
 import { loadConfig } from './config.js';
 import { createProxy } from './proxy.js';
 import { createLock } from './lock.js';
-import { loadState, saveState } from './state.js';
+import { createStore } from './state.js';
 import { createNotion } from './notion.js';
 import { createCalendar } from './calendar.js';
 import { createSync, formatSummary } from './sync.js';
@@ -29,10 +29,11 @@ const USER_ID = config.pipedream.userId;
 const NOTION_DB_ID = config.notion.databaseId;
 const proxy = createProxy(pd, USER_ID, config.http);
 const lock = createLock({ staleMs: config.staleLockMinutes * 60_000 });
-const state = loadState();
+const store = createStore();
+const state = store.load();
 const notion = createNotion(proxy, config);
 const calendar = createCalendar(proxy);
-const syncTasks = createSync({ cfg: config, notion, calendar, state, save: saveState });
+const syncTasks = createSync({ cfg: config, notion, calendar, state, save: store.save });
 
 let stopping = false;
 let current = Promise.resolve();
@@ -55,7 +56,7 @@ function runSync(trigger) {
     } finally {
       if (lock.holds(runId)) {
         state.lastRunFinishedAt = new Date().toISOString();
-        saveState(state);
+        store.save(state);
       }
       lock.release(runId);
     }
@@ -183,7 +184,10 @@ async function shutdown(signal) {
   stopping = true;
   clearInterval(timer);
   await Promise.race([current.catch(() => {}), sleep(10_000)]);
-  server.close(() => process.exit(0));
+  server.close(() => {
+    store.close();
+    process.exit(0);
+  });
   setTimeout(() => process.exit(0), 2_000).unref();
 }
 process.on('SIGINT', () => shutdown('SIGINT'));

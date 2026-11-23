@@ -2,4 +2,6 @@ node_modules
 .env
 sync-state.json
 sync-state.json.tmp
+sync-state.json.migrated
+sync-state.db*
 synced-tasks.json

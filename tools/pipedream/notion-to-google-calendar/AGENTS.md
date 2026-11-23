@@ -15,7 +15,7 @@ Express app using Pipedream Connect for a two-way sync between a Notion database
 | `mapping.js` | Notion ↔ Calendar field mapping and comparison |
 | `notion.js` / `calendar.js` | Provider clients (query/get/update, calendar CRUD, `syncToken` listing) |
 | `reconcile.js` | Pure `planActions` |
-| `state.js` | `sync-state.json`, atomic writes |
+| `state.js` | `sync-state.db` store (`better-sqlite3`), transactional saves, one-time JSON import |
 | `sync.js` | One run: fetch, plan, execute, save |
 | `legacy.js` | Old `primary`-calendar entries |
 | `scripts/proxy-spike.js` | Checks proxy supports PATCH/DELETE/syncToken |
@@ -52,7 +52,7 @@ The installed `@pipedream/sdk` is v1.8.x, older than the current docs. Do not co
 ## Invariants
 
 - Poll interval, stale-lock timeout, and HTTP limits come from config. Runs never overlap.
-- State lives in `sync-state.json`, written atomically (tmp + rename) after each action.
+- State lives in `sync-state.db` (SQLite), saved in one transaction after each action.
 - Baselines are normalized: dates `YYYY-MM-DD`, datetimes UTC ISO.
 - Retries by method: `GET`/`PATCH`/`DELETE`/read-only `POST` on timeout, 429, 5xx; creating `POST` on 429 only.
 - Only `/api/cleanup-legacy` touches the `primary` calendar.
