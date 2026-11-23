@@ -21,10 +21,15 @@ export function planActions({ tasks, removed, changes, full, state, twoWay }) {
     }
     const ev = changed.get(tracked.eventId);
     if (isGone(ev, full)) {
-      actions.push({ type: 'forget', pageId: t.pageId }, { type: 'create', task: t });
+      if (twoWay.enabled && twoWay.onEventDeleted === 'markDropped') actions.push({ type: 'markDropped', pageId: t.pageId });
+      else actions.push({ type: 'forget', pageId: t.pageId }, { type: 'create', task: t });
       continue;
     }
-    if (!sameFields(t.fields, tracked.baseline)) actions.push({ type: 'patchEvent', task: t, eventId: tracked.eventId });
+    const nCh = !sameFields(t.fields, tracked.baseline);
+    const evFields = ev ? eventFields(ev) : null;
+    const gCh = Boolean(twoWay.enabled && evFields && !sameFields(evFields, tracked.baseline));
+    if (nCh) actions.push({ type: 'patchEvent', task: t, eventId: tracked.eventId, conflict: gCh });
+    else if (gCh) actions.push({ type: 'patchPage', pageId: t.pageId, fields: evFields });
   }
 
   for (const [pageId, tracked] of Object.entries(state.pages)) {

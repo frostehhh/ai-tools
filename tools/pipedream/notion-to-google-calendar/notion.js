@@ -45,5 +45,19 @@ export function createNotion(proxy, cfg) {
     async getTask(pageId) {
       return toTask(await call(`${BASE}/pages/${pageId}`), cfg);
     },
+    async updatePage(pageId, { title, date }) {
+      const n = cfg.notion;
+      return call(`${BASE}/pages/${pageId}`, {
+        method: 'PATCH',
+        body: { properties: { [n.titleProperty]: { title: [{ text: { content: title } }] }, [n.dateProperty]: { date } } },
+      });
+    },
+    async markDropped(pageId) {
+      const n = cfg.notion;
+      return call(`${BASE}/pages/${pageId}`, {
+        method: 'PATCH',
+        body: { properties: { [n.statusProperty]: { [n.statusPropertyType]: { name: n.droppedStatus } } } },
+      });
+    },
   };
 }

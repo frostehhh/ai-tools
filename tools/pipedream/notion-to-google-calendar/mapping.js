@@ -31,3 +31,16 @@ export function eventFields(ev) {
   }
   return { title, isDatetime: true, start: iso(Date.parse(ev.start.dateTime)), end: iso(Date.parse(ev.end.dateTime)), timeZone: ev.start.timeZone ?? null };
 }
+
+export function pullToNotion(ev, base, cfg) {
+  if (!ev.isDatetime) {
+    return { date: { start: ev.start, end: ev.end, time_zone: null }, baseline: { ...ev, derivedEnd: false, timeZone: null } };
+  }
+  const tz = ev.timeZone ?? base.timeZone ?? cfg.timeZone;
+  const len = (f) => Date.parse(f.end) - Date.parse(f.start);
+  const keepDerived = base.isDatetime && base.derivedEnd && len(ev) === len(base);
+  return {
+    date: { start: wallInZone(Date.parse(ev.start), tz), end: keepDerived ? null : wallInZone(Date.parse(ev.end), tz), time_zone: tz },
+    baseline: { ...ev, derivedEnd: keepDerived, timeZone: tz },
+  };
+}

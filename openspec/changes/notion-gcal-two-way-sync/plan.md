@@ -1344,7 +1344,7 @@ Calendar edits to title, date, and time update Notion. Conflicts resolve to Noti
 
 ### Changes Required:
 
-- [ ] 4.1 Pull mapping
+- [x] 4.1 Pull mapping
 
 **File**: `<tool>/mapping.js`
 
@@ -1365,7 +1365,7 @@ export function pullToNotion(ev, base, cfg) {
 
 When the event's length still equals the derived length, Notion keeps "no end", so the task's `Duration Minutes` stays the source of the length.
 
-- [ ] 4.2 Reconcile (calendar-side actions)
+- [x] 4.2 Reconcile (calendar-side actions)
 
 **File**: `<tool>/reconcile.js`
 **Changes**: replace the tracked-task branch after the `tracked` lookup.
@@ -1384,7 +1384,7 @@ if (nCh) actions.push({ type: 'patchEvent', task: t, eventId: tracked.eventId, c
 else if (gCh) actions.push({ type: 'patchPage', pageId: t.pageId, fields: evFields });
 ```
 
-- [ ] 4.3 Notion writes
+- [x] 4.3 Notion writes
 
 **File**: `<tool>/notion.js`
 **Changes**: add inside `createNotion` (uses its `cfg`).
@@ -1406,7 +1406,7 @@ async markDropped(pageId) {
 },
 ```
 
-- [ ] 4.4 Execute pull actions
+- [x] 4.4 Execute pull actions
 
 **File**: `<tool>/sync.js`
 **Changes**: import `pullToNotion` from `./mapping.js`; replace the `patchEvent` case and add the pull cases to `apply`.
@@ -1436,7 +1436,7 @@ case 'markDropped':
   break;
 ```
 
-- [ ] 4.5 Tests
+- [x] 4.5 Tests
 
 **File**: `<tool>/test/reconcile.test.js`, `<tool>/test/mapping.test.js`
 
@@ -1504,7 +1504,7 @@ test('timed event changed to all-day pulls date values', () => {
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `npm test`
+- [x] Tests pass: `npm test`
 
 #### Manual Verification:
 - [ ] Rename an entry, move it, and change its time in Google Calendar; after `POST /api/sync` Notion `Name` and `Due` match, `pulled=1`

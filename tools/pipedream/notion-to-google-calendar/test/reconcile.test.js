@@ -34,3 +34,28 @@ test('delta never adopts', () => {
   const e = ev({ extendedProperties: { private: { notionPageId: 'p1' } } });
   assert.deepEqual(types(plan({ tasks: [task()], changes: [e], state: { pages: {} } })), ['create']);
 });
+
+test('calendar-only edit -> patchPage', () => {
+  const [a] = plan({ tasks: [task()], changes: [ev({ summary: 'C' })], state: state() });
+  assert.deepEqual([a.type, a.fields.title], ['patchPage', 'C']);
+});
+test('both edited -> Notion wins, flagged', () => {
+  const [a] = plan({ tasks: [task({ title: 'N' })], changes: [ev({ summary: 'C' })], state: state() });
+  assert.deepEqual([a.type, a.conflict], ['patchEvent', true]);
+});
+test('cancelled event -> markDropped', () => {
+  assert.deepEqual(types(plan({ tasks: [task()], changes: [ev({ status: 'cancelled' })], state: state() })), ['markDropped']);
+});
+test('full list without the event -> markDropped', () => {
+  assert.deepEqual(types(plan({ tasks: [task()], full: true, state: state() })), ['markDropped']);
+});
+test('ignore mode -> forget then create', () => {
+  const as = plan({ twoWay: { ...two, onEventDeleted: 'ignore' }, tasks: [task()], changes: [ev({ status: 'cancelled' })], state: state() });
+  assert.deepEqual(types(as), ['forget', 'create']);
+});
+test('own write echoed in delta -> nothing', () => {
+  assert.deepEqual(plan({ tasks: [task()], changes: [ev()], state: state() }), []);
+});
+test('twoWay disabled ignores calendar edits', () => {
+  assert.deepEqual(plan({ twoWay: { ...two, enabled: false }, tasks: [task()], changes: [ev({ summary: 'C' })], state: state() }), []);
+});

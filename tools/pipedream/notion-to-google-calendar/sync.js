@@ -1,5 +1,5 @@
 import { todayInZone } from './dates.js';
-import { eventFields, taskFields } from './mapping.js';
+import { eventFields, pullToNotion, taskFields } from './mapping.js';
 import { planActions } from './reconcile.js';
 import { resolveReminders } from './reminders.js';
 
@@ -28,6 +28,23 @@ export function createSync({ cfg, notion, calendar, state, save, log = console }
           await calendar.patchEvent(state.calendarId, a.eventId, a.task.fields);
           state.pages[a.task.pageId].baseline = a.task.fields;
           summary.updated++;
+          if (a.conflict) {
+            summary.conflicts++;
+            log.warn(`[conflict] ${a.task.pageId}: both sides changed, Notion wins`);
+          }
+          break;
+        case 'patchPage': {
+          const tracked = state.pages[a.pageId];
+          const { date, baseline } = pullToNotion(a.fields, tracked.baseline, cfg);
+          await notion.updatePage(a.pageId, { title: a.fields.title, date });
+          tracked.baseline = baseline;
+          summary.pulled++;
+          break;
+        }
+        case 'markDropped':
+          await notion.markDropped(a.pageId);
+          delete state.pages[a.pageId];
+          summary.pulled++;
           break;
         case 'deleteEvent':
           await calendar.deleteEvent(state.calendarId, a.eventId);
