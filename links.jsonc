@@ -66,6 +66,20 @@
       ]
     },
 
+    // Global ~/.agents/skills: link selected skills from src.
+    "agents-global": {
+      "links": [
+        {
+          "link": "${home}/.agents/skills",
+          "target": "${src}/.agents/skills",
+          "method": "link",
+          "scope": "items",
+          "linkType": "symlink",
+          "include": ["lavish"]
+        }
+      ]
+    },
+
     // Personal vault on this machine: symlinks into this repo.
     "odyssey": {
       "links": [
