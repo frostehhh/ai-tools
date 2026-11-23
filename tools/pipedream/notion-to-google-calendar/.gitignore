@@ -1,2 +1,5 @@
 node_modules
 .env
+sync-state.json
+sync-state.json.tmp
+synced-tasks.json

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pipedream Connect — Notion → Google Calendar</title>
+  <title>Notion ↔ Google Calendar Sync</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; color: #111; }
     h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
@@ -27,7 +27,7 @@
   </style>
 </head>
 <body>
-  <h1>🔗 Pipedream Connect Demo</h1>
+  <h1>🔗 Notion ↔ Google Calendar Sync</h1>
   <p>Environment: <strong>development</strong> | Project: <code>proj_Das5blo</code></p>
 
   <div class="card">
@@ -46,7 +46,18 @@
       <div class="status-row"><span>Database ID</span><span id="db-id">—</span></div>
     </div>
     <button id="btn-sync-now" class="primary">Sync Now</button>
-    <pre id="sync-result"></pre>
+    <div id="sync-result"></div>
+    <button id="btn-reminders">Reapply reminders</button>
+    <pre id="reminders-result"></pre>
+  </div>
+
+  <div class="card">
+    <h2>Legacy cleanup</h2>
+    <p>Old entries on your primary calendar from the previous demo sync.</p>
+    <button id="btn-legacy-preview">Preview legacy cleanup</button>
+    <div id="legacy-list"></div>
+    <button id="btn-legacy-delete" class="primary" style="display:none">Delete these</button>
+    <pre id="legacy-result"></pre>
   </div>
 
   <div class="card">
@@ -91,14 +102,15 @@
       try {
         const res = await fetch('/api/sync-status');
         const data = await res.json();
-        document.getElementById('last-sync').textContent = data.lastSyncAt
-          ? new Date(data.lastSyncAt).toLocaleString()
+        const lastRun = data.lastRunFinishedAt || data.lastSyncAt;
+        document.getElementById('last-sync').textContent = lastRun
+          ? new Date(lastRun).toLocaleString()
           : 'Never';
         document.getElementById('synced-count').textContent = data.syncedCount ?? 0;
         document.getElementById('db-id').textContent = data.databaseId ?? 'Not set';
         const pollBadge = document.getElementById('poll-badge');
-        if (data.databaseId) {
-          pollBadge.textContent = 'Active (60s)';
+        if (data.databaseId && data.pollIntervalMinutes > 0) {
+          pollBadge.textContent = `${data.running ? 'Running' : 'Active'} (every ${data.pollIntervalMinutes} min)`;
           pollBadge.className = 'badge ok';
         } else {
           pollBadge.textContent = 'No DB ID';
@@ -119,8 +131,14 @@
       try {
         const res = await fetch('/api/sync', { method: 'POST' });
         const data = await res.json();
-        resultEl.textContent = JSON.stringify(data, null, 2);
-        resultEl.className = data.success ? 'success' : 'error';
+        if (data.success) {
+          resultEl.textContent = `created ${data.created} · updated ${data.updated} · deleted ${data.deleted} · pulled ${data.pulled} · conflicts ${data.conflicts} · errors ${data.errors.length}`;
+          if (data.errors.length) resultEl.textContent += '\n' + data.errors.map((e) => `${e.action} ${e.pageId}: ${e.error}`).join('\n');
+          resultEl.className = data.errors.length ? 'error' : 'success';
+        } else {
+          resultEl.textContent = 'Error: ' + data.error;
+          resultEl.className = 'error';
+        }
         loadSyncStatus();
       } catch (err) {
         resultEl.textContent = 'Error: ' + err.message;
@@ -164,6 +182,44 @@
     document.getElementById('btn-refresh').onclick = loadAccounts;
     document.getElementById('btn-sync-now').onclick = syncNow;
     document.getElementById('btn-sync').onclick = createManualEvent;
+
+    let previewIds = [];
+    async function previewLegacy() {
+      const list = document.getElementById('legacy-list');
+      const del = document.getElementById('btn-legacy-delete');
+      const out = document.getElementById('legacy-result');
+      out.textContent = '';
+      const res = await fetch('/api/cleanup-legacy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const data = await res.json();
+      if (data.error) { out.textContent = 'Error: ' + data.error; out.className = 'error'; return; }
+      previewIds = data.events.map((e) => e.id);
+      list.innerHTML = '';
+      const ul = document.createElement('ul');
+      for (const e of data.events) {
+        const li = document.createElement('li');
+        li.textContent = `${e.summary} (${e.start?.dateTime || e.start?.date || '?'})`;
+        ul.appendChild(li);
+      }
+      list.appendChild(ul);
+      del.style.display = previewIds.length ? 'block' : 'none';
+      out.textContent = `${data.count} legacy entries found`;
+    }
+    async function deleteLegacy() {
+      const out = document.getElementById('legacy-result');
+      const res = await fetch('/api/cleanup-legacy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true, ids: previewIds }) });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+      document.getElementById('legacy-list').innerHTML = '';
+      document.getElementById('btn-legacy-delete').style.display = 'none';
+    }
+    async function reapplyReminders() {
+      const out = document.getElementById('reminders-result');
+      out.textContent = 'Working…';
+      const res = await fetch('/api/reapply-reminders', { method: 'POST' });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+    document.getElementById('btn-legacy-preview').onclick = previewLegacy;
+    document.getElementById('btn-legacy-delete').onclick = deleteLegacy;
+    document.getElementById('btn-reminders').onclick = reapplyReminders;
 
     // Set default date to tomorrow at 9:00 AM
     const tomorrow = new Date();
