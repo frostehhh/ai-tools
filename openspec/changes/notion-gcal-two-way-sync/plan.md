@@ -1097,7 +1097,7 @@ Existing entries follow Notion. Calendar events are listed with `syncToken`: eve
 
 ### Changes Required:
 
-- [ ] 3.1 Calendar read, patch, delete
+- [x] 3.1 Calendar read, patch, delete
 
 **File**: `<tool>/calendar.js`
 
@@ -1136,7 +1136,7 @@ async deleteEvent(calendarId, eventId) {
 
 Define the client's methods as named inner functions so `listChanges` can call itself without `this`. `patchEvent` never sends `reminders`, so manual reminder edits survive. Clearing the unused `date` / `dateTime` lets an entry switch between all-day and timed.
 
-- [ ] 3.2 Event field mapping
+- [x] 3.2 Event field mapping
 
 **File**: `<tool>/mapping.js`
 
@@ -1151,7 +1151,7 @@ export function eventFields(ev) {
 }
 ```
 
-- [ ] 3.3 Reconcile (Notion-side actions)
+- [x] 3.3 Reconcile (Notion-side actions)
 
 **File**: `<tool>/reconcile.js` (new)
 
@@ -1196,7 +1196,7 @@ export function planActions({ tasks, removed, changes, full, state, twoWay }) {
 
 A tracked event missing from a delta means "unchanged". On a full list, missing means deleted. Until Phase 4, a deleted entry is recreated; Phase 4 replaces that with `markDropped`.
 
-- [ ] 3.4 Orchestrator: plan and execute
+- [x] 3.4 Orchestrator: plan and execute
 
 **File**: `<tool>/sync.js`
 **Changes**: replace the create-only loop.
@@ -1278,7 +1278,7 @@ export function createSync({ cfg, notion, calendar, state, save, log = console }
 
 Pages that fail to fetch are left out of both `tasks` and `removed`, so this run does not touch them. Out-of-window pages that are still active are appended to `tasks`, so their entries are kept (design: keep past entries) and still reconciled. The token only advances when every pull applied, so a failed pull is seen again next run; baseline comparison makes the repeat harmless.
 
-- [ ] 3.5 Tests
+- [x] 3.5 Tests
 
 **File**: `<tool>/test/reconcile.test.js` (new)
 
@@ -1326,7 +1326,7 @@ Phase 4 changes the "deleted" expectations; the tests above avoid deleted tracke
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `npm test`
+- [x] Tests pass: `npm test`
 
 #### Manual Verification:
 - [ ] Rename a task and change its `Due` (a date, then a time) in Notion; after `POST /api/sync` the entry matches, `updated=1`

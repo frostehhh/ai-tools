@@ -5,7 +5,38 @@ export const eventsUrl = (calendarId) => `${BASE}/calendars/${encodeURIComponent
 
 export function createCalendar(proxy) {
   const call = (url, opts) => proxy.request('google_calendar', url, opts);
+  async function listChanges(calendarId, syncToken) {
+    const events = [];
+    let pageToken;
+    let nextSyncToken;
+    try {
+      do {
+        const qs = new URLSearchParams({ maxResults: '250', showDeleted: 'true' });
+        if (syncToken) qs.set('syncToken', syncToken);
+        if (pageToken) qs.set('pageToken', pageToken);
+        const r = await call(`${eventsUrl(calendarId)}?${qs}`);
+        events.push(...(r.items ?? []));
+        pageToken = r.nextPageToken;
+        nextSyncToken = r.nextSyncToken ?? nextSyncToken;
+      } while (pageToken);
+    } catch (err) {
+      if (syncToken && err.status === 410) return listChanges(calendarId, null);
+      throw err;
+    }
+    return { events, nextSyncToken, full: !syncToken };
+  }
   return {
+    listChanges,
+    async patchEvent(calendarId, eventId, fields) {
+      const t = toEventTimes(fields);
+      const clear = (x) => ('date' in x ? { ...x, dateTime: null, timeZone: null } : { ...x, date: null });
+      return call(`${eventsUrl(calendarId)}/${eventId}`, { method: 'PATCH', body: { summary: fields.title, start: clear(t.start), end: clear(t.end) } });
+    },
+    async deleteEvent(calendarId, eventId) {
+      try { await call(`${eventsUrl(calendarId)}/${eventId}`, { method: 'DELETE' }); } catch (err) {
+        if (err.status !== 404 && err.status !== 410) throw err;
+      }
+    },
     async ensureCalendar(name, timeZone) {
       const list = await call(`${BASE}/users/me/calendarList?maxResults=250`);
       const found = (list.items ?? []).find((c) => c.summary === name);

@@ -22,3 +22,12 @@ export function toEventTimes(f) {
 
 export const sameFields = (a, b) =>
   a.title === b.title && a.isDatetime === b.isDatetime && a.start === b.start && (a.end ?? null) === (b.end ?? null);
+
+export function eventFields(ev) {
+  const title = ev.summary ?? '';
+  if (ev.start?.date) {
+    const last = addDays(ev.end.date, -1);
+    return { title, isDatetime: false, start: ev.start.date, end: last === ev.start.date ? null : last, timeZone: null };
+  }
+  return { title, isDatetime: true, start: iso(Date.parse(ev.start.dateTime)), end: iso(Date.parse(ev.end.dateTime)), timeZone: ev.start.timeZone ?? null };
+}
