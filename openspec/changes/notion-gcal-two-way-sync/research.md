@@ -120,7 +120,25 @@ flowchart LR
 - `makeProxyRequest({ searchParams: { external_user_id, account_id } }, { url, options: { method, headers, body } })` is the only call shape used. `body` is a JSON string (`server.js:57-75`, `120-135`).
 - The connect flow `GET /api/token?app=<slug>` creates a Connect token and appends `&app=<slug>` to `connect_link_url` (`server.js:178-190`).
 
-`AGENTS.md` records that the installed SDK is v1.8.x with a flat, snake_case API and that docs for the newer SDK do not apply. The SDK types (`node_modules/@pipedream/sdk/dist/server.d.ts:1517-1559`) define `ProxyTargetApiOpts.method` as `"GET" | "POST" | "PUT" | "DELETE" | "PATCH"`, `headers?` and `body?: string` as optional, and the response as `ProxyResponse = Record<string, unknown> | string`: a parsed object only for `application/json`, otherwise a string. The status code is not part of the return type. Query parameters for the target must be in the `url` string. Only `POST` through the proxy has been exercised by this code. No code or doc in the tool states whether `PATCH` or `DELETE` pass through the dev-environment proxy.
+`AGENTS.md` records that the installed SDK is v1.8.x with a flat, snake_case API and that docs for the newer SDK do not apply. The SDK types (`node_modules/@pipedream/sdk/dist/server.d.ts:1517-1559`) define `ProxyTargetApiOpts.method` as `"GET" | "POST" | "PUT" | "DELETE" | "PATCH"`, `headers?` and `body?: string` as optional, and the response as `ProxyResponse = Record<string, unknown> | string`: a parsed object only for `application/json`, otherwise a string. The status code is not part of the return type. Query parameters for the target must be in the `url` string. The SDK implementation (`node_modules/@pipedream/sdk/dist/chunk-6YAOVEMV.js`, minified, SDK 1.8.0) shows how a proxy call runs:
+
+```text
+makeProxyRequest({ searchParams }, { url, options })
+  path    = /connect/{projectId}/proxy/{base64url(url)}
+  headers = each target header renamed x-pd-proxy-<name>
+  makeConnectRequest(path, { method, headers, params: searchParams, body })
+    makeRequest
+      fetch(url, { method, headers, body only for POST/PUT/PATCH })   # no timeout, no AbortSignal
+      if !response.ok -> throw Error("HTTP error! status: <code>, body: <text>")
+      if Content-Type json -> JSON.parse(text) else text
+```
+
+- A non-2xx response throws a plain `Error`. The status code is only available by parsing the message.
+- No timeout or abort signal is passed to `fetch`, and `makeProxyRequest` does not forward extra options, so callers cannot cancel a request.
+- A `DELETE` body is dropped. A `204` reply comes back as an empty string.
+- `getAccounts` uses the same request path, so it fails the same way.
+
+Only `POST` through the proxy has been exercised by this code. No code or doc in the tool states whether the dev-environment proxy forwards `PATCH` or `DELETE`, or passes upstream status codes through unchanged.
 
 #### Testing patterns
 
@@ -233,6 +251,7 @@ No automated checks for this tool. The documented verification is `curl` against
 - `tools/pipedream/notion-to-google-calendar/.env.example` — documented variables
 - `tools/pipedream/notion-to-google-calendar/.gitignore` — `node_modules`, `.env`
 - `tools/pipedream/notion-to-google-calendar/README.md`, `AGENTS.md` — docs and rules
+- `node_modules/@pipedream/sdk/dist/chunk-6YAOVEMV.js` — SDK request implementation (error format, no timeout)
 
 ### Related
 - `node_modules/@pipedream/sdk/dist/server.d.ts:1517-1559` — proxy option and response types (installed only in the main checkout, not in this worktree)
@@ -246,5 +265,5 @@ Flow is strictly one-way and idempotent by page ID. State is the only memory bet
 
 ## Open Questions
 
-- Does the Pipedream dev-environment proxy actually forward `PATCH` and `DELETE` to `googleapis.com` and `api.notion.com`? The SDK types allow them, but nothing in the code or docs exercises it.
+- Does the Pipedream dev-environment proxy actually forward `PATCH` and `DELETE` to `googleapis.com` and `api.notion.com`, and does it pass upstream status codes (404, 410, 429) through unchanged? The SDK allows the methods, but nothing in the code or docs exercises them.
 - Does the connected Notion integration have access to the Todos database (`8b56a66a…`)? The code has not been run against it.
