@@ -684,7 +684,7 @@ A filtered, paginated Notion query feeds entries into an auto-created "Notion Ta
 
 ### Changes Required:
 
-- [ ] 2.1 Date helpers
+- [x] 2.1 Date helpers
 
 **File**: `<tool>/dates.js` (new)
 
@@ -725,7 +725,7 @@ export function toInstant(value, tz) {
 }
 ```
 
-- [ ] 2.2 Field mapping
+- [x] 2.2 Field mapping
 
 **File**: `<tool>/mapping.js` (new)
 
@@ -758,7 +758,7 @@ export const sameFields = (a, b) =>
 
 Baselines store the normalized fields: dates as `YYYY-MM-DD`, datetimes as UTC ISO instants, so values written in any zone or offset compare exactly.
 
-- [ ] 2.3 Notion client
+- [x] 2.3 Notion client
 
 **File**: `<tool>/notion.js` (new)
 
@@ -814,7 +814,7 @@ export function createNotion(proxy, cfg) {
 }
 ```
 
-- [ ] 2.4 Calendar client (create)
+- [x] 2.4 Calendar client (create)
 
 **File**: `<tool>/calendar.js` (new)
 
@@ -856,7 +856,7 @@ export function createCalendar(proxy) {
 
 Export `eventsUrl` for Phase 3.
 
-- [ ] 2.5 State
+- [x] 2.5 State
 
 **File**: `<tool>/state.js` (new)
 
@@ -885,7 +885,7 @@ export function saveState(state, file = FILE) {
 }
 ```
 
-- [ ] 2.6 Orchestrator (create only)
+- [x] 2.6 Orchestrator (create only)
 
 **File**: `<tool>/sync.js` (new)
 
@@ -929,7 +929,7 @@ export function createSync({ cfg, notion, calendar, state, save }) {
 
 `guard()` sits outside the per-item `try`, so an aborted or superseded run stops instead of logging an item error.
 
-- [ ] 2.7 Server wiring
+- [x] 2.7 Server wiring
 
 **File**: `<tool>/server.js`
 **Changes**: delete `loadSyncedTasks`, `saveSyncedTasks`, `syncState`, `queryNotionDatabase`, `extractTaskFromPage`, `createCalendarEvent`, the old `syncTasks`, and the `SYNC_STATE_FILE`/`NOTION_*` constants. Wire the modules and move last-run times into state.
@@ -948,7 +948,7 @@ const syncTasks = createSync({ cfg: config, notion, calendar, state, save: saveS
 
 In `runSync`: set `state.lastRunStartedAt` / `state.lastRunFinishedAt` instead of `runInfo` and call `saveState(state)` in `finally`; log `formatSummary(summary)`. Gate the timer on `config.notion.databaseId`. `GET /api/sync-status` returns `{ lastRunStartedAt, lastRunFinishedAt, syncedCount: Object.keys(state.pages).length, databaseId, calendarId, pollIntervalMinutes, running }`. `POST /api/notion-to-google-calendar` calls `calendar.createManualEvent(state.calendarId ?? await calendar.ensureCalendar(...), { title, date, timeZone: config.timeZone })`.
 
-- [ ] 2.8 Ignore files
+- [x] 2.8 Ignore files
 
 **File**: `<tool>/.gitignore`
 
@@ -960,7 +960,7 @@ In `runSync`: set `state.lastRunStartedAt` / `state.lastRunFinishedAt` instead o
 +synced-tasks.json
 ```
 
-- [ ] 2.9 Tests
+- [x] 2.9 Tests
 
 **File**: `<tool>/test/dates.test.js`, `<tool>/test/mapping.test.js`, `<tool>/test/notion.test.js`, `<tool>/test/state.test.js` (new)
 
@@ -1077,8 +1077,8 @@ test('corrupt file throws a clear error', () => {
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `npm test`
-- [ ] Server boots: `npm run dev`, then `curl -s localhost:3000/api/sync-status`
+- [x] Tests pass: `npm test`
+- [x] Server boots: `npm run dev`, then `curl -s localhost:3000/api/sync-status`
 
 #### Manual Verification:
 - [ ] `curl -s -X POST localhost:3000/api/sync` creates "Notion Tasks" if missing, one all-day entry per date-only task and one timed entry (correct local time) per task with a time

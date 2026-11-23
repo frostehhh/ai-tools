@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import express from 'express';
 import { createBackendClient } from '@pipedream/sdk';
-import fs from 'fs';
-import path from 'path';
 import { loadConfig } from './config.js';
 import { createProxy } from './proxy.js';
 import { createLock } from './lock.js';
+import { loadState, saveState } from './state.js';
+import { createNotion } from './notion.js';
+import { createCalendar } from './calendar.js';
+import { createSync, formatSummary } from './sync.js';
 
 const config = loadConfig();
 const app = express();
@@ -22,122 +24,51 @@ const pd = createBackendClient({
 });
 
 const USER_ID = config.pipedream.userId;
+const NOTION_DB_ID = config.notion.databaseId;
 const proxy = createProxy(pd, USER_ID, config.http);
 const lock = createLock({ staleMs: config.staleLockMinutes * 60_000 });
-const SYNC_STATE_FILE = path.resolve('synced-tasks.json');
-const NOTION_DB_ID = config.notion.databaseId;
-const NOTION_TITLE_PROP = config.notion.titleProperty;
-const NOTION_DATE_PROP = config.notion.dateProperty;
+const state = loadState();
+const notion = createNotion(proxy, config);
+const calendar = createCalendar(proxy);
+const syncTasks = createSync({ cfg: config, notion, calendar, state, save: saveState });
 
-// --- Sync state persistence ---
+let stopping = false;
+let current = Promise.resolve();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function loadSyncedTasks() {
-  try {
-    const raw = fs.readFileSync(SYNC_STATE_FILE, 'utf8');
-    return JSON.parse(raw);
-  } catch {
-    return { lastSyncAt: null, syncedPageIds: [] };
-  }
-}
-
-function saveSyncedTasks(state) {
-  fs.writeFileSync(SYNC_STATE_FILE, JSON.stringify(state, null, 2));
-}
-
-let syncState = loadSyncedTasks();
-
-// --- Notion helpers ---
-
-function queryNotionDatabase() {
-  return proxy.request('notion', `https://api.notion.com/v1/databases/${NOTION_DB_ID}/query`, {
-    method: 'POST',
-    body: { page_size: 100 },
-    idempotent: true,
-  });
-}
-
-function extractTaskFromPage(page) {
-  const props = page.properties || {};
-
-  // Extract title
-  const titleProp = props[NOTION_TITLE_PROP];
-  let title = '';
-  if (titleProp?.title) {
-    title = titleProp.title.map((t) => t.plain_text).join('');
-  }
-
-  // Extract date
-  const dateProp = props[NOTION_DATE_PROP];
-  let date = null;
-  if (dateProp?.date?.start) {
-    date = dateProp.date.start;
-  }
-
-  return { pageId: page.id, title, date };
-}
-
-// --- Google Calendar helpers ---
-
-async function createCalendarEvent(title, dateStr) {
-  const startTime = new Date(dateStr);
-  // If the date string has no time component, default to 09:00 UTC
-  if (dateStr.length <= 10) {
-    startTime.setUTCHours(9, 0, 0, 0);
-  }
-  const endTime = new Date(startTime.getTime() + 60 * 60 * 1000);
-
-  const eventBody = {
-    summary: title,
-    start: { dateTime: startTime.toISOString(), timeZone: 'UTC' },
-    end: { dateTime: endTime.toISOString(), timeZone: 'UTC' },
-    description: `Synced from Notion task: ${title}`,
+function runSync(trigger) {
+  const runId = lock.acquire();
+  if (!runId) return Promise.reject(Object.assign(new Error('Sync already running'), { code: 'BUSY' }));
+  const guard = () => {
+    if (stopping || !lock.holds(runId)) throw Object.assign(new Error('Run stopped or superseded'), { code: 'ABORTED' });
   };
-
-  return proxy.request('google_calendar', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', {
-    method: 'POST',
-    body: eventBody,
-  });
+  const started = Date.now();
+  state.lastRunStartedAt = new Date(started).toISOString();
+  proxy.reset();
+  current = (async () => {
+    try {
+      const summary = await syncTasks({ guard });
+      console.log(`[${trigger}] ${formatSummary(summary)} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+      return summary;
+    } finally {
+      if (lock.holds(runId)) {
+        state.lastRunFinishedAt = new Date().toISOString();
+        saveState(state);
+      }
+      lock.release(runId);
+    }
+  })();
+  return current;
 }
 
-// --- Core sync logic ---
-
-async function syncTasks({ guard } = {}) {
-  if (!NOTION_DB_ID) {
-    throw new Error('NOTION_DATABASE_ID is not set in .env');
-  }
-
-  const notionResp = await queryNotionDatabase();
-  const pages = notionResp?.results || [];
-  const newTasks = [];
-  const errors = [];
-
-  for (const page of pages) {
-    const { pageId, title, date } = extractTaskFromPage(page);
-
-    if (!title || !date) continue;
-    if (syncState.syncedPageIds.includes(pageId)) continue;
-
-    guard?.();
-    try {
-      const event = await createCalendarEvent(title, date);
-      syncState.syncedPageIds.push(pageId);
-      newTasks.push({ pageId, title, date, eventId: event?.id });
-    } catch (err) {
-      errors.push({ pageId, title, error: err.message });
-    }
-  }
-
-  syncState.lastSyncAt = new Date().toISOString();
-  saveSyncedTasks(syncState);
-
-  return { synced: newTasks.length, tasks: newTasks, errors };
+function tick(trigger) {
+  runSync(trigger).catch((err) => {
+    if (err.code !== 'BUSY') console.error(`[${trigger}] sync error:`, err.message);
+  });
 }
 
 // --- Routes ---
 
-/**
- * Generate a short-lived Connect token and a Connect Link URL for a given app.
- */
 app.get('/api/token', async (req, res) => {
   try {
     const appSlug = req.query.app;
@@ -152,9 +83,6 @@ app.get('/api/token', async (req, res) => {
   }
 });
 
-/**
- * List connected accounts for the demo user.
- */
 app.get('/api/accounts', async (req, res) => {
   try {
     const accounts = await pd.getAccounts({ external_user_id: USER_ID });
@@ -165,9 +93,6 @@ app.get('/api/accounts', async (req, res) => {
   }
 });
 
-/**
- * Manual sync trigger: query Notion and create Calendar events for new tasks.
- */
 app.post('/api/sync', async (req, res) => {
   try {
     const result = await runSync('manual');
@@ -180,73 +105,32 @@ app.post('/api/sync', async (req, res) => {
   }
 });
 
-/**
- * Get current sync status.
- */
-app.get('/api/sync-status', async (req, res) => {
+app.get('/api/sync-status', (req, res) => {
   res.json({
-    lastSyncAt: syncState.lastSyncAt,
-    syncedCount: syncState.syncedPageIds.length,
+    lastRunStartedAt: state.lastRunStartedAt,
+    lastRunFinishedAt: state.lastRunFinishedAt,
+    syncedCount: Object.keys(state.pages).length,
     databaseId: NOTION_DB_ID || null,
+    calendarId: state.calendarId,
     pollIntervalMinutes: config.pollIntervalMinutes,
     running: Boolean(lock.current()),
-    lastRunStartedAt: runInfo.lastRunStartedAt,
-    lastRunFinishedAt: runInfo.lastRunFinishedAt,
   });
 });
 
-/**
- * One-off tool: create a Google Calendar event manually.
- */
 app.post('/api/notion-to-google-calendar', async (req, res) => {
   try {
     const { title, date } = req.body;
     if (!title || !date) {
       return res.status(400).json({ error: 'Missing title or date in request body' });
     }
-
-    const event = await createCalendarEvent(title, date);
+    const calendarId = state.calendarId ?? (await calendar.ensureCalendar(config.calendar.name, config.timeZone));
+    const event = await calendar.createManualEvent(calendarId, { title, date, timeZone: config.timeZone });
     res.json({ success: true, event });
   } catch (err) {
     console.error('Manual event creation failed:', err);
     res.status(500).json({ error: err.message });
   }
 });
-
-// --- Auto-poll (optional) ---
-
-const runInfo = { lastRunStartedAt: null, lastRunFinishedAt: null };
-let stopping = false;
-let current = Promise.resolve();
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function runSync(trigger) {
-  const runId = lock.acquire();
-  if (!runId) return Promise.reject(Object.assign(new Error('Sync already running'), { code: 'BUSY' }));
-  const guard = () => {
-    if (stopping || !lock.holds(runId)) throw Object.assign(new Error('Run stopped or superseded'), { code: 'ABORTED' });
-  };
-  const started = Date.now();
-  runInfo.lastRunStartedAt = new Date(started).toISOString();
-  proxy.reset();
-  current = (async () => {
-    try {
-      const summary = await syncTasks({ guard });
-      console.log(`[${trigger}] ${JSON.stringify(summary)} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
-      return summary;
-    } finally {
-      if (lock.holds(runId)) runInfo.lastRunFinishedAt = new Date().toISOString();
-      lock.release(runId);
-    }
-  })();
-  return current;
-}
-
-function tick(trigger) {
-  runSync(trigger).catch((err) => {
-    if (err.code !== 'BUSY') console.error(`[${trigger}] sync error:`, err.message);
-  });
-}
 
 let timer;
 if (NOTION_DB_ID && config.pollIntervalMinutes > 0) {
