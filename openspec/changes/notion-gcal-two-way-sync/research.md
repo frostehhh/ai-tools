@@ -270,6 +270,6 @@ Flow is strictly one-way and idempotent by page ID. State is the only memory bet
 
 ### Resolved (live proxy spike, 2026-11-24)
 
-- Proxy forwards `POST`, `PATCH`, and `DELETE` to `googleapis.com` and returns upstream status codes (404 pass-through confirmed). `DELETE` returns an empty body. `syncToken` delta works through the proxy. Notion `PATCH` through the proxy is not yet exercised (needs a throwaway page).
+- Proxy forwards `POST`, `PATCH`, and `DELETE` to `googleapis.com` and returns upstream status codes (404 pass-through confirmed). `DELETE` returns an empty body. `syncToken` delta works through the proxy. Notion `PATCH` (title, date, status, archive) and page create also work through the proxy (verified end to end with test pages).
 - The Notion integration can read the Todos database (`8b56a66a…`) with `Name`, `Due`, `Status`, `Tags`, `Duration Minutes`. The `status` filter works (no 400), so `statusPropertyType: status` is correct.
 - Pipedream's managed Google Calendar client requests `calendar.events`, `calendar.readonly`, `calendar.settings.readonly`. It cannot create calendars (403), so "Notion Tasks" must be created by hand. `ensureCalendar` finds it by name.

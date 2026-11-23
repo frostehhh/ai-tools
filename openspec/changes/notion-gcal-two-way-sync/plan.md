@@ -670,7 +670,7 @@ test('stale lock is superseded and old run loses it', () => {
 - [x] Bad config exits non-zero with a readable message: `POLL_INTERVAL_MINUTES=0.2 node -e "import('./config.js').then(m=>m.loadConfig())"`
 
 #### Manual Verification:
-- [ ] `node scripts/proxy-spike.js <throwawayPageId>` prints `ok` for every step except `expect FAIL 404`, which shows status `404`. Record the results in `research.md` (open question on `PATCH`/`DELETE` and status pass-through).
+- [x] `node scripts/proxy-spike.js <throwawayPageId>` prints `ok` for every step except `expect FAIL 404`, which shows status `404`. Record the results in `research.md` (open question on `PATCH`/`DELETE` and status pass-through).
 - [x] `npm run dev` logs a startup run; `curl -s localhost:3000/api/sync-status` shows `pollIntervalMinutes: 30` and last-run times; Ctrl-C logs `[shutdown] SIGINT` and exits
 
 **Implementation Note**: Pause after this phase. If `PATCH`, `DELETE`, calendar create, or `syncToken` fail through the proxy, stop and revisit `design.md`.
@@ -1329,9 +1329,9 @@ Phase 4 changes the "deleted" expectations; the tests above avoid deleted tracke
 - [x] Tests pass: `npm test`
 
 #### Manual Verification:
-- [ ] Rename a task and change its `Due` (a date, then a time) in Notion; after `POST /api/sync` the entry matches, `updated=1`
-- [ ] Set a task to Completed; the entry is gone after sync, `deleted=1`
-- [ ] Delete `sync-state.json` and sync: no duplicate entries (full list, adoption)
+- [x] Rename a task and change its `Due` (a date, then a time) in Notion; after `POST /api/sync` the entry matches, `updated=1`
+- [x] Set a task to Completed; the entry is gone after sync, `deleted=1`
+- [x] Delete `sync-state.json` and sync: no duplicate entries (full list, adoption)
 
 **Implementation Note**: Pause for manual confirmation before Phase 4.
 
@@ -1507,9 +1507,9 @@ test('timed event changed to all-day pulls date values', () => {
 - [x] Tests pass: `npm test`
 
 #### Manual Verification:
-- [ ] Rename an entry, move it, and change its time in Google Calendar; after `POST /api/sync` Notion `Name` and `Due` match, `pulled=1`
-- [ ] Delete an entry: Notion `Status` becomes `Archived/Dropped`, and the next sync does not recreate it
-- [ ] Two syncs in a row after any edit: the second reports `created=0 updated=0 deleted=0 pulled=0`
+- [x] Rename an entry, move it, and change its time in Google Calendar; after `POST /api/sync` Notion `Name` and `Due` match, `pulled=1`
+- [x] Delete an entry: Notion `Status` becomes `Archived/Dropped`, and the next sync does not recreate it
+- [x] Two syncs in a row after any edit: the second reports `created=0 updated=0 deleted=0 pulled=0`
 
 **Implementation Note**: Pause for manual confirmation before Phase 5.
 
@@ -1631,8 +1631,8 @@ test('matches only old, live, untracked entries', () => {
 - [x] Dry run deletes nothing: `curl -s -X POST localhost:3000/api/cleanup-legacy -H 'Content-Type: application/json' -d '{}'` returns `dryRun: true`
 
 #### Manual Verification:
-- [ ] Dry run lists exactly the old entries; `confirm` with those IDs removes only them
-- [ ] Change the `standard` preset, `POST /api/reapply-reminders`, and see the new notifications on an existing entry; the next sync makes no writes
-- [ ] README and `AGENTS.md` no longer describe the 60 s demo, 09:00 UTC, or `synced-tasks.json` as current behavior
+- [x] Dry run lists exactly the old entries; `confirm` with those IDs removes only them
+- [x] Change the `standard` preset, `POST /api/reapply-reminders`, and see the new notifications on an existing entry; the next sync makes no writes
+- [x] README and `AGENTS.md` no longer describe the 60 s demo, 09:00 UTC, or `synced-tasks.json` as current behavior
 
 ---
