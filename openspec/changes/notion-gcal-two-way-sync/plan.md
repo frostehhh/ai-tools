@@ -671,7 +671,7 @@ test('stale lock is superseded and old run loses it', () => {
 
 #### Manual Verification:
 - [ ] `node scripts/proxy-spike.js <throwawayPageId>` prints `ok` for every step except `expect FAIL 404`, which shows status `404`. Record the results in `research.md` (open question on `PATCH`/`DELETE` and status pass-through).
-- [ ] `npm run dev` logs a startup run; `curl -s localhost:3000/api/sync-status` shows `pollIntervalMinutes: 30` and last-run times; Ctrl-C logs `[shutdown] SIGINT` and exits
+- [x] `npm run dev` logs a startup run; `curl -s localhost:3000/api/sync-status` shows `pollIntervalMinutes: 30` and last-run times; Ctrl-C logs `[shutdown] SIGINT` and exits
 
 **Implementation Note**: Pause after this phase. If `PATCH`, `DELETE`, calendar create, or `syncToken` fail through the proxy, stop and revisit `design.md`.
 
@@ -1081,10 +1081,10 @@ test('corrupt file throws a clear error', () => {
 - [x] Server boots: `npm run dev`, then `curl -s localhost:3000/api/sync-status`
 
 #### Manual Verification:
-- [ ] `curl -s -X POST localhost:3000/api/sync` creates "Notion Tasks" if missing, one all-day entry per date-only task and one timed entry (correct local time) per task with a time
-- [ ] If the query returns 400 on the status filter, set `notion.statusPropertyType` to `select` in `sync.config.json` and rerun
-- [ ] Notifications match `standard`: all-day day before 18:00 and 09:00; timed 60 and 10 min before. If Google shows different all-day times, adjust `toMinutes` and the `design.md` preset table
-- [ ] A second sync and a restart both report `created=0`
+- [x] `curl -s -X POST localhost:3000/api/sync` creates "Notion Tasks" if missing, one all-day entry per date-only task and one timed entry (correct local time) per task with a time
+- [x] If the query returns 400 on the status filter, set `notion.statusPropertyType` to `select` in `sync.config.json` and rerun
+- [x] Notifications match `standard`: all-day day before 18:00 and 09:00; timed 60 and 10 min before. If Google shows different all-day times, adjust `toMinutes` and the `design.md` preset table
+- [x] A second sync and a restart both report `created=0`
 
 **Implementation Note**: Pause for manual confirmation before Phase 3.
 
@@ -1628,7 +1628,7 @@ test('matches only old, live, untracked entries', () => {
 
 #### Automated Verification:
 - [x] Tests pass: `npm test`
-- [ ] Dry run deletes nothing: `curl -s -X POST localhost:3000/api/cleanup-legacy -H 'Content-Type: application/json' -d '{}'` returns `dryRun: true`
+- [x] Dry run deletes nothing: `curl -s -X POST localhost:3000/api/cleanup-legacy -H 'Content-Type: application/json' -d '{}'` returns `dryRun: true`
 
 #### Manual Verification:
 - [ ] Dry run lists exactly the old entries; `confirm` with those IDs removes only them

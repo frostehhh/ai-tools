@@ -16,7 +16,11 @@ const step = async (label, fn) => {
 };
 
 let cal, ev;
-await step('create calendar', async () => (cal = await proxy.request('google_calendar', `${G}/calendars`, { method: 'POST', body: { summary: 'notion-sync-spike' } })).id);
+await step('find calendar', async () => {
+  const list = await proxy.request('google_calendar', `${G}/users/me/calendarList?maxResults=250`);
+  cal = (list.items ?? []).find((c) => c.summary === cfg.calendar.name);
+  return cal ? 'found' : `missing "${cfg.calendar.name}"`;
+});
 const events = `${G}/calendars/${encodeURIComponent(cal?.id)}/events`;
 await step('create event', async () => (ev = await proxy.request('google_calendar', events, { method: 'POST', body: { summary: 'spike', start: { date: '2099-01-01' }, end: { date: '2099-01-02' } } })).id);
 await step('patch event', async () => (await proxy.request('google_calendar', `${events}/${ev?.id}`, { method: 'PATCH', body: { summary: 'spike2' } })).summary);
@@ -27,7 +31,6 @@ await step('syncToken delta', async () => {
 });
 await step('delete event', async () => JSON.stringify(await proxy.request('google_calendar', `${events}/${ev?.id}`, { method: 'DELETE' })));
 await step('expect FAIL 404', async () => proxy.request('google_calendar', `${events}/does-not-exist`));
-await step('delete calendar', async () => JSON.stringify(await proxy.request('google_calendar', `${G}/calendars/${encodeURIComponent(cal?.id)}`, { method: 'DELETE' })));
 
 const pageId = process.argv[2];
 if (pageId) {
