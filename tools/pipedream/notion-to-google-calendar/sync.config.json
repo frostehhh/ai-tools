@@ -1,0 +1,7 @@
+{
+  "pollIntervalMinutes": 30,
+  "runOnStart": true,
+  "timeZone": "Asia/Manila",
+  "notion": { "databaseId": "8b56a66a74b0470aa8bfaf8dabd78b87", "dateProperty": "Due" },
+  "reminders": { "byTag": { "Foundation Task": { "allDay": "heavy", "timed": "heavy" } } }
+}

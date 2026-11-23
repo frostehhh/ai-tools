@@ -3,7 +3,11 @@ import express from 'express';
 import { createBackendClient } from '@pipedream/sdk';
 import fs from 'fs';
 import path from 'path';
+import { loadConfig } from './config.js';
+import { createProxy } from './proxy.js';
+import { createLock } from './lock.js';
 
+const config = loadConfig();
 const app = express();
 app.use(express.json());
 app.use(express.static('public'));
@@ -17,11 +21,13 @@ const pd = createBackendClient({
   environment: process.env.PIPEDREAM_ENVIRONMENT || 'development',
 });
 
-const USER_ID = 'demo-user-1';
+const USER_ID = config.pipedream.userId;
+const proxy = createProxy(pd, USER_ID, config.http);
+const lock = createLock({ staleMs: config.staleLockMinutes * 60_000 });
 const SYNC_STATE_FILE = path.resolve('synced-tasks.json');
-const NOTION_DB_ID = process.env.NOTION_DATABASE_ID;
-const NOTION_TITLE_PROP = process.env.NOTION_TITLE_PROPERTY || 'Name';
-const NOTION_DATE_PROP = process.env.NOTION_DATE_PROPERTY || 'Due date';
+const NOTION_DB_ID = config.notion.databaseId;
+const NOTION_TITLE_PROP = config.notion.titleProperty;
+const NOTION_DATE_PROP = config.notion.dateProperty;
 
 // --- Sync state persistence ---
 
@@ -40,41 +46,14 @@ function saveSyncedTasks(state) {
 
 let syncState = loadSyncedTasks();
 
-// --- Account helpers ---
-
-async function getAccountBySlug(appSlug) {
-  const resp = await pd.getAccounts({ external_user_id: USER_ID });
-  const accounts = resp?.data || [];
-  return accounts.find((a) => a.app?.name_slug === appSlug);
-}
-
 // --- Notion helpers ---
 
-async function queryNotionDatabase() {
-  const notionAccount = await getAccountBySlug('notion');
-  if (!notionAccount) throw new Error('No Notion account connected.');
-
-  const proxyResp = await pd.makeProxyRequest(
-    {
-      searchParams: {
-        external_user_id: USER_ID,
-        account_id: notionAccount.id,
-      },
-    },
-    {
-      url: `https://api.notion.com/v1/databases/${NOTION_DB_ID}/query`,
-      options: {
-        method: 'POST',
-        headers: {
-          'Notion-Version': '2022-06-28',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ page_size: 100 }),
-      },
-    }
-  );
-
-  return proxyResp;
+function queryNotionDatabase() {
+  return proxy.request('notion', `https://api.notion.com/v1/databases/${NOTION_DB_ID}/query`, {
+    method: 'POST',
+    body: { page_size: 100 },
+    idempotent: true,
+  });
 }
 
 function extractTaskFromPage(page) {
@@ -100,9 +79,6 @@ function extractTaskFromPage(page) {
 // --- Google Calendar helpers ---
 
 async function createCalendarEvent(title, dateStr) {
-  const gcalAccount = await getAccountBySlug('google_calendar');
-  if (!gcalAccount) throw new Error('No Google Calendar account connected.');
-
   const startTime = new Date(dateStr);
   // If the date string has no time component, default to 09:00 UTC
   if (dateStr.length <= 10) {
@@ -117,29 +93,15 @@ async function createCalendarEvent(title, dateStr) {
     description: `Synced from Notion task: ${title}`,
   };
 
-  const proxyResp = await pd.makeProxyRequest(
-    {
-      searchParams: {
-        external_user_id: USER_ID,
-        account_id: gcalAccount.id,
-      },
-    },
-    {
-      url: 'https://www.googleapis.com/calendar/v3/calendars/primary/events',
-      options: {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(eventBody),
-      },
-    }
-  );
-
-  return proxyResp;
+  return proxy.request('google_calendar', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+    method: 'POST',
+    body: eventBody,
+  });
 }
 
 // --- Core sync logic ---
 
-async function syncTasks() {
+async function syncTasks({ guard } = {}) {
   if (!NOTION_DB_ID) {
     throw new Error('NOTION_DATABASE_ID is not set in .env');
   }
@@ -155,6 +117,7 @@ async function syncTasks() {
     if (!title || !date) continue;
     if (syncState.syncedPageIds.includes(pageId)) continue;
 
+    guard?.();
     try {
       const event = await createCalendarEvent(title, date);
       syncState.syncedPageIds.push(pageId);
@@ -207,9 +170,11 @@ app.get('/api/accounts', async (req, res) => {
  */
 app.post('/api/sync', async (req, res) => {
   try {
-    const result = await syncTasks();
+    const result = await runSync('manual');
     res.json({ success: true, ...result });
   } catch (err) {
+    if (err.code === 'BUSY') return res.status(409).json({ error: err.message });
+    if (err.code === 'ABORTED') return res.status(503).json({ error: err.message });
     console.error('Sync failed:', err);
     res.status(500).json({ error: err.message });
   }
@@ -223,6 +188,10 @@ app.get('/api/sync-status', async (req, res) => {
     lastSyncAt: syncState.lastSyncAt,
     syncedCount: syncState.syncedPageIds.length,
     databaseId: NOTION_DB_ID || null,
+    pollIntervalMinutes: config.pollIntervalMinutes,
+    running: Boolean(lock.current()),
+    lastRunStartedAt: runInfo.lastRunStartedAt,
+    lastRunFinishedAt: runInfo.lastRunFinishedAt,
   });
 });
 
@@ -246,22 +215,58 @@ app.post('/api/notion-to-google-calendar', async (req, res) => {
 
 // --- Auto-poll (optional) ---
 
-const POLL_INTERVAL_MS = 60_000; // 60 seconds
-if (NOTION_DB_ID) {
-  setInterval(async () => {
+const runInfo = { lastRunStartedAt: null, lastRunFinishedAt: null };
+let stopping = false;
+let current = Promise.resolve();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function runSync(trigger) {
+  const runId = lock.acquire();
+  if (!runId) return Promise.reject(Object.assign(new Error('Sync already running'), { code: 'BUSY' }));
+  const guard = () => {
+    if (stopping || !lock.holds(runId)) throw Object.assign(new Error('Run stopped or superseded'), { code: 'ABORTED' });
+  };
+  const started = Date.now();
+  runInfo.lastRunStartedAt = new Date(started).toISOString();
+  proxy.reset();
+  current = (async () => {
     try {
-      const result = await syncTasks();
-      if (result.synced > 0) {
-        console.log(`[auto-poll] Synced ${result.synced} new task(s)`);
-      }
-    } catch (err) {
-      console.error('[auto-poll] Sync error:', err.message);
+      const summary = await syncTasks({ guard });
+      console.log(`[${trigger}] ${JSON.stringify(summary)} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+      return summary;
+    } finally {
+      if (lock.holds(runId)) runInfo.lastRunFinishedAt = new Date().toISOString();
+      lock.release(runId);
     }
-  }, POLL_INTERVAL_MS);
-  console.log(`Auto-polling enabled every ${POLL_INTERVAL_MS / 1000}s`);
+  })();
+  return current;
+}
+
+function tick(trigger) {
+  runSync(trigger).catch((err) => {
+    if (err.code !== 'BUSY') console.error(`[${trigger}] sync error:`, err.message);
+  });
+}
+
+let timer;
+if (NOTION_DB_ID && config.pollIntervalMinutes > 0) {
+  timer = setInterval(() => tick('auto-poll'), config.pollIntervalMinutes * 60_000);
+  if (config.runOnStart) tick('startup');
+  console.log(`Auto-polling every ${config.pollIntervalMinutes} min`);
 }
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Pipedream Connect demo running at http://localhost:${PORT}`);
+const server = app.listen(PORT, () => {
+  console.log(`Notion ↔ Google Calendar sync running at http://localhost:${PORT}`);
 });
+
+async function shutdown(signal) {
+  console.log(`[shutdown] ${signal}: stopping`);
+  stopping = true;
+  clearInterval(timer);
+  await Promise.race([current.catch(() => {}), sleep(10_000)]);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 2_000).unref();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));

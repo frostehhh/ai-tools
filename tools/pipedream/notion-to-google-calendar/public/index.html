@@ -91,14 +91,15 @@
       try {
         const res = await fetch('/api/sync-status');
         const data = await res.json();
-        document.getElementById('last-sync').textContent = data.lastSyncAt
-          ? new Date(data.lastSyncAt).toLocaleString()
+        const lastRun = data.lastRunFinishedAt || data.lastSyncAt;
+        document.getElementById('last-sync').textContent = lastRun
+          ? new Date(lastRun).toLocaleString()
           : 'Never';
         document.getElementById('synced-count').textContent = data.syncedCount ?? 0;
         document.getElementById('db-id').textContent = data.databaseId ?? 'Not set';
         const pollBadge = document.getElementById('poll-badge');
-        if (data.databaseId) {
-          pollBadge.textContent = 'Active (60s)';
+        if (data.databaseId && data.pollIntervalMinutes > 0) {
+          pollBadge.textContent = `${data.running ? 'Running' : 'Active'} (every ${data.pollIntervalMinutes} min)`;
           pollBadge.className = 'badge ok';
         } else {
           pollBadge.textContent = 'No DB ID';

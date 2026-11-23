@@ -76,7 +76,7 @@ Phase 1 proves `PATCH`, `DELETE`, calendar create, and `syncToken` work through 
 
 ### Changes Required:
 
-- [ ] 1.1 Dependencies and scripts
+- [x] 1.1 Dependencies and scripts
 
 **File**: `<tool>/package.json`
 
@@ -97,7 +97,7 @@ Phase 1 proves `PATCH`, `DELETE`, calendar create, and `syncToken` work through 
 
 Install with `npm install zod@^3.24.0` so `package-lock.json` updates. The schema below uses only APIs shared by zod 3 and 4 (`safeParse`, `.strict()`, `z.record(key, value)`, `superRefine` with `code: 'custom'`).
 
-- [ ] 1.2 Reminders module
+- [x] 1.2 Reminders module
 
 **File**: `<tool>/reminders.js` (new)
 
@@ -165,7 +165,7 @@ export function resolveReminders(task, cfg, kind) {
 
 A custom preset is either one list (used for both kinds, so it must use `minutesBefore` if a timed entry can hit it) or `{ allDay, timed }`.
 
-- [ ] 1.3 Config loader
+- [x] 1.3 Config loader
 
 **File**: `<tool>/config.js` (new), `<tool>/sync.config.json` (new)
 
@@ -279,7 +279,7 @@ export function loadConfig({ env = process.env, file = FILE } = {}) {
 }
 ```
 
-- [ ] 1.4 Proxy client
+- [x] 1.4 Proxy client
 
 **File**: `<tool>/proxy.js` (new)
 
@@ -336,7 +336,7 @@ export function createProxy(pd, userId, http, { sleep = wait } = {}) {
 
 Retry policy (design): `GET`, `PATCH`, `DELETE`, and read-only `POST` (pass `idempotent: true`) retry on timeout, 429, and 5xx. Creating `POST`s retry on 429 only, so a create that already succeeded is not repeated.
 
-- [ ] 1.5 Run lock
+- [x] 1.5 Run lock
 
 **File**: `<tool>/lock.js` (new)
 
@@ -359,7 +359,7 @@ export function createLock({ staleMs, now = Date.now, log = console }) {
 }
 ```
 
-- [ ] 1.6 Server: config, proxy, scheduler, shutdown
+- [x] 1.6 Server: config, proxy, scheduler, shutdown
 
 **File**: `<tool>/server.js`
 **Changes**: replace lines 11-24 and 247-267; route the old helpers through `proxy.request` (drop `getAccountBySlug`); keep the old `syncTasks` body until Phase 2.
@@ -447,7 +447,7 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 Routes: `POST /api/sync` awaits `runSync('manual')`, returns `409` for `BUSY` and `503` for `ABORTED`. `GET /api/sync-status` adds `pollIntervalMinutes`, `running: Boolean(lock.current())`, `lastRunStartedAt`, `lastRunFinishedAt`.
 
-- [ ] 1.7 UI badge
+- [x] 1.7 UI badge
 
 **File**: `<tool>/public/index.html`
 **Changes**: in `loadSyncStatus` (~line 103):
@@ -461,7 +461,7 @@ Routes: `POST /api/sync` awaits `runSync('manual')`, returns `409` for `BUSY` an
 
 and set `#last-sync` from `data.lastRunFinishedAt`.
 
-- [ ] 1.8 Proxy spike
+- [x] 1.8 Proxy spike
 
 **File**: `<tool>/scripts/proxy-spike.js` (new). Run from `<tool>/` with `node scripts/proxy-spike.js [throwawayNotionPageId]`. It uses a temporary calendar, so `primary` is not touched, and prints no secrets.
 
@@ -509,7 +509,7 @@ if (pageId) {
 }
 ```
 
-- [ ] 1.9 Tests
+- [x] 1.9 Tests
 
 **File**: `<tool>/test/config.test.js`, `<tool>/test/reminders.test.js`, `<tool>/test/proxy.test.js`, `<tool>/test/lock.test.js` (new)
 
@@ -666,8 +666,8 @@ test('stale lock is superseded and old run loses it', () => {
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `cd tools/pipedream/notion-to-google-calendar && npm install && npm test`
-- [ ] Bad config exits non-zero with a readable message: `POLL_INTERVAL_MINUTES=0.2 node -e "import('./config.js').then(m=>m.loadConfig())"`
+- [x] Tests pass: `cd tools/pipedream/notion-to-google-calendar && npm install && npm test`
+- [x] Bad config exits non-zero with a readable message: `POLL_INTERVAL_MINUTES=0.2 node -e "import('./config.js').then(m=>m.loadConfig())"`
 
 #### Manual Verification:
 - [ ] `node scripts/proxy-spike.js <throwawayPageId>` prints `ok` for every step except `expect FAIL 404`, which shows status `404`. Record the results in `research.md` (open question on `PATCH`/`DELETE` and status pass-through).
