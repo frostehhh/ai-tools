@@ -18,6 +18,8 @@ Unless the user says otherwise, "log an expense" / "add an expense entry" means 
 
 When the user asks to create new expense records, show a template to guide how the user will input the information, which is documented under `Template to show the user`
 
+When the input is a pasted credit card statement (or any list of raw merchant descriptions), resolve every line against the mapping database before showing the confirmation list. See `Merchant mapping (expenses.db)`.
+
 ### Update pending credit 
 
 When the user asks to update the pending credit payments to mark them as paid, this refers to the `Pending Credit Card Payments` via in the `Expenses` database. For this flow:
@@ -136,6 +138,26 @@ maps to:
 - **Amount** or **Pending Credit** — clarify which: Amount = already paid, Pending Credit = on credit/owed. If the user includes the `Credit Card Payment` tag, then it is `Pending Credit`. Otherwise, it is an `Amount`
 - **Tags** — offer the option list above if they're unsure.
 - Optional: **Comment**, **Debtor** (only if someone else owes the user for this specific expense).
+
+## Merchant mapping (expenses.db)
+
+Path: `/Users/luiscapuyon/Obsidian/Odyssey/.notion/expenses.db` (use `sqlite3`). Tables: `merchants(name, tags JSON)`, `aliases(merchant_id, pattern, priority, hit_count, last_used_at)`, `import_log(line_hash, txn_date, raw_desc, amount, merchant_id, notion_page_id)`.
+Mapping data lives only in this database — never copy it into this skill. Never write to it before the user confirms.
+
+For each parsed statement line (date, raw_desc, amount):
+1. **Skip non-expenses**: payments/credits (e.g. `PAYMENT - ...`). Log them in `import_log` with no merchant.
+2. **Duplicate check**: `line_hash = sha1("YYYY-MM-DD|RAW_DESC_UPPER|amount_2dp|seq")`, where `seq` = 1-based occurrence of the identical (date, desc, amount) within the pasted list. If it exists in `import_log`, skip and list under Skipped. For pending lines, also flag (and ask about) an existing entry with the same merchant within ±3 days and a close amount.
+3. **Alias match**: `SELECT m.name, m.tags, a.id FROM aliases a JOIN merchants m ON m.id=a.merchant_id WHERE upper(:raw) LIKE a.pattern ORDER BY a.priority DESC, length(a.pattern) DESC LIMIT 1`. Use `name` as `Expense` and `tags` as `Tags`. For credit card statements, add the `Credit Card Payment` tag at runtime (stored merchant tags never include it) and use `Pending Credit`.
+4. **No match**: ask the user for name and tags (check tags exist in Notion). After confirmation, insert the merchant (if new) and an alias pattern (uppercase `LIKE`, e.g. `GADC%`).
+5. **After the Notion create succeeds**: insert `import_log` rows with `notion_page_id`; bump `aliases.hit_count` and `last_used_at`.
+
+### Report mapping provenance
+
+In the confirmation list and the final summary, group entries by source and end with counts per group:
+- **Mapped (expenses.db)**: `raw_desc → Expense [tags] (pattern)`.
+- **New mappings added**: merchants/aliases the user defined this run.
+- **User-specified (not saved)**: entries named or tagged by hand with no saved mapping.
+- **Skipped**: duplicates already in `import_log`, and non-expense lines.
 
 ## Editing entries
 
