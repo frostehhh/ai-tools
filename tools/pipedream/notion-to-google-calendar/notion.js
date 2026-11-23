@@ -1,3 +1,5 @@
+import { addDays } from './dates.js';
+
 const BASE = 'https://api.notion.com/v1';
 
 export function buildFilter(cfg, today) {
@@ -5,7 +7,7 @@ export function buildFilter(cfg, today) {
   return {
     and: [
       { or: n.statuses.map((s) => ({ property: n.statusProperty, [n.statusPropertyType]: { equals: s } })) },
-      { property: n.dateProperty, date: { on_or_after: today } },
+      { property: n.dateProperty, date: { on_or_after: addDays(today, -n.lookbackDays) } },
     ],
   };
 }

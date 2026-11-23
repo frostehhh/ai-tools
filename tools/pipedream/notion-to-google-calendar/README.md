@@ -4,7 +4,7 @@ Two-way sync between a Notion "Todos" database and a dedicated **Notion Tasks** 
 
 ## What it does
 
-- Active tasks (`Pending`, `In progress`, `On-hold`) with `Due` today or later appear as calendar entries with reminders.
+- Active tasks (`Pending`, `In progress`, `On-hold`) with `Due` today or later (or within `lookbackDays` before today) appear as calendar entries with reminders.
 - Title, date, and time edits sync both ways at startup, every 30 minutes, and on demand.
 - Notion wins conflicts. Deleting an entry in Calendar marks the Notion task `Archived/Dropped`.
 
@@ -32,6 +32,7 @@ Values are merged over defaults and validated with `zod`. Unknown keys fail at s
 | `notion.statusProperty` / `statusPropertyType` | `Status` / `status` | Use `select` if the property is a select |
 | `notion.tagsProperty` / `durationProperty` | `Tags` / `Duration Minutes` | Tags for reminders, minutes for timed length |
 | `notion.statuses` | `Pending`, `In progress`, `On-hold` | Statuses that stay on the calendar |
+| `notion.lookbackDays` | `0` | Also sync tasks due up to N days ago (this repo sets `7`) |
 | `notion.droppedStatus` | `Archived/Dropped` | Set when an entry is deleted in Calendar |
 | `calendar.name` | `Notion Tasks` | Auto-created calendar |
 | `calendar.defaultDurationMinutes` | `60` | Length of a timed entry with no end and no duration |

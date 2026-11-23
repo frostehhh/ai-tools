@@ -21,6 +21,7 @@ export const DEFAULTS = {
     durationProperty: 'Duration Minutes',
     statuses: ['Pending', 'In progress', 'On-hold'],
     droppedStatus: 'Archived/Dropped',
+    lookbackDays: 0,
   },
   calendar: { name: 'Notion Tasks', defaultDurationMinutes: 60 },
   reminders: { default: { allDay: 'standard', timed: 'standard' }, byTag: {}, presets: {} },
@@ -56,6 +57,7 @@ export const Schema = z.object({
     durationProperty: name,
     statuses: z.array(name).min(1),
     droppedStatus: name,
+    lookbackDays: z.number().int().min(0).max(365),
   }).strict(),
   calendar: z.object({ name, defaultDurationMinutes: z.number().int().min(1) }).strict(),
   reminders: z.object({

@@ -26,3 +26,8 @@ test('toTask reads all used properties', () => {
   }, cfg);
   assert.deepEqual([t.title, t.start, t.status, t.tags, t.durationMinutes], ['AB', '2026-11-12T09:00:00.000+08:00', 'Pending', ['Work'], 45]);
 });
+
+test('lookbackDays moves the window start back', () => {
+  const c = { ...cfg, notion: { ...cfg.notion, lookbackDays: 7 } };
+  assert.deepEqual(buildFilter(c, '2026-11-10').and[1], { property: 'Due', date: { on_or_after: '2026-11-03' } });
+});
