@@ -9,3 +9,15 @@ config_roots = [
 [monorepo.path_aliases]
 "notion-gcal" = "tools/pipedream/notion-to-google-calendar"
 "herdr" = "tools/herdr-plugins"
+
+[tasks."notion-gcal:dev"]
+description = "Run the notion-gcal sync server"
+depends = ["//tools/pipedream/notion-to-google-calendar:dev"]
+
+[tasks."notion-gcal:test"]
+description = "Run notion-gcal tests"
+depends = ["//tools/pipedream/notion-to-google-calendar:test"]
+
+[tasks.startup]
+description = "Start background services (Docker, Langfuse)"
+depends = ["//tools/herdr-plugins:startup"]
