@@ -1,0 +1,18 @@
+[tools]
+node = "22"
+
+[tasks.install]
+description = "Install npm dependencies"
+run = "npm ci"
+sources = ["package.json", "package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks.dev]
+description = "Run the sync server"
+depends = [":install"]
+run = "node server.js"
+
+[tasks.test]
+description = "Run tests"
+depends = [":install"]
+run = "node --test"

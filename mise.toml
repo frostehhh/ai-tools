@@ -1,0 +1,11 @@
+monorepo_root = true
+
+[monorepo]
+config_roots = [
+  "tools/pipedream/notion-to-google-calendar",
+  "tools/herdr-plugins",
+]
+
+[monorepo.path_aliases]
+"notion-gcal" = "tools/pipedream/notion-to-google-calendar"
+"herdr" = "tools/herdr-plugins"
