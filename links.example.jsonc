@@ -1,6 +1,6 @@
 // -*- mode: jsonc -*-
 /*
- * Example links configuration for tools/syncLinks/sync.py.
+ * Example links configuration for tools/linkExternal/sync.py.
  *
  * Copy this file to links.json (gitignored) and edit the paths for your machine:
  *
@@ -16,10 +16,10 @@
  *
  * Audit your setup with:
  *
- *   python tools/syncLinks/sync.py --check
+ *   python tools/linkExternal/sync.py --check
  *
  * Generated skill junctions inside src (src/skills/<category>) belong to
- * tools/linkSkills/sync.py and are not listed here.
+ * tools/linkSkillsInternal/sync.py and are not listed here.
  */
 {
   /*

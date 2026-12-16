@@ -1,4 +1,4 @@
-# syncLinks
+# linkExternal
 
 Creates, repairs and audits every link (or copy) from this repo to its consumers, driven by `links.json` (repo root).
 
@@ -123,17 +123,17 @@ Use `copy` where a link would break, for example a repo that other people clone.
 The only dependency is `json5`, declared in the script's header and in `requirements.txt`. Easiest is [`uv`](https://docs.astral.sh/uv/), which fetches it on demand:
 
 ```bash
-uv run tools/syncLinks/sync.py --check
+uv run tools/linkExternal/sync.py --check
 ```
 
-With plain `python`, install it once (`pip install -r tools/syncLinks/requirements.txt`). Without it the script exits with an error message that says so. The examples below use `python`; prefix with `uv run` instead if you prefer.
+With plain `python`, install it once (`pip install -r tools/linkExternal/requirements.txt`). Without it the script exits with an error message that says so. The examples below use `python`; prefix with `uv run` instead if you prefer.
 
 ```bash
-python tools/syncLinks/sync.py              # create missing / fix wrong links, refresh copies
-python tools/syncLinks/sync.py --check      # audit only (links and copy drift), exit 1 if anything is off
-python tools/syncLinks/sync.py --group <name>   # one or more groups (names from links.json)
-python tools/syncLinks/sync.py --dry-run    # preview without changing anything
-python tools/syncLinks/sync.py --config <path>  # use another links file
+python tools/linkExternal/sync.py              # create missing / fix wrong links, refresh copies
+python tools/linkExternal/sync.py --check      # audit only (links and copy drift), exit 1 if anything is off
+python tools/linkExternal/sync.py --group <name>   # one or more groups (names from links.json)
+python tools/linkExternal/sync.py --dry-run    # preview without changing anything
+python tools/linkExternal/sync.py --config <path>  # use another links file
 ```
 
 On Windows, symlinks need an **elevated shell or Windows Developer Mode**. Junctions (directories only) do not.
@@ -172,4 +172,4 @@ Add, move or remove a link or copy by editing `links.json`, then re-run the scri
 
 ## Out of scope
 
-- Skill junctions inside `src` (`src/skills/<category>/`) belong to `tools/linkSkills/sync.py`.
+- Skill junctions inside `src` (`src/skills/<category>/`) belong to `tools/linkSkillsInternal/sync.py`.

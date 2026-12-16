@@ -10,10 +10,10 @@ Shareable AI config (skills, Claude Code and opencode config, OpenSpec) under `s
 
 - Edit skills only in `src/.agents/skills/<name>`. `src/skills/<category>/` are generated junctions (gitignored). Never put real content there.
 - `src/.claude/skills/<name>` are pointer files (git symlinks) into `src/.agents/skills`; don't replace them with real folders.
-- After adding, removing or renaming a skill, or after a fresh clone, run `python tools/linkSkills/sync.py`.
-- Skill category comes from `tools/linkSkills/categories.json` (explicit lists, then prefixes, default `general`). Skill names must not change.
-- `openspec/config.yaml` and `openspec/schemas/` are manual copies of `src/openspec/`. `src/openspec/` is the source of truth. Edit there first, then copy the change to `openspec/` by hand (e.g. `cp -R`). Never copy `openspec/changes/` or `openspec/specs/` back to `src/`. Not linked, so `syncLinks` won't detect drift.
-- Any link added, moved or removed: update `links.json`, then run `uv run tools/syncLinks/sync.py --check` to audit (needs `json5`; with plain `python`, run `pip install -r tools/syncLinks/requirements.txt` first). Do not run `mklink` by hand.
+- After adding, removing or renaming a skill, or after a fresh clone, run `python tools/linkSkillsInternal/sync.py`.
+- Skill category comes from `tools/linkSkillsInternal/categories.json` (explicit lists, then prefixes, default `general`). Skill names must not change.
+- `openspec/config.yaml` and `openspec/schemas/` are manual copies of `src/openspec/`. `src/openspec/` is the source of truth. Edit there first, then copy the change to `openspec/` by hand (e.g. `cp -R`). Never copy `openspec/changes/` or `openspec/specs/` back to `src/`. Not linked, so `linkExternal` won't detect drift.
+- Any link added, moved or removed: update `links.json`, then run `uv run tools/linkExternal/sync.py --check` to audit (needs `json5`; with plain `python`, run `pip install -r tools/linkExternal/requirements.txt` first). Do not run `mklink` by hand.
 
 ## Git and filesystem safety
 
@@ -25,8 +25,8 @@ Shareable AI config (skills, Claude Code and opencode config, OpenSpec) under `s
 
 Each tool has its own README. Read it before changing the tool or its data file.
 
-- `tools/linkSkills/README.md`: builds the generated skill junctions from `src/.agents/skills` and `categories.json`.
-- `tools/syncLinks/README.md`: creates, repairs and audits every link in `links.json`.
+- `tools/linkSkillsInternal/README.md`: builds the generated skill junctions from `src/.agents/skills` and `categories.json`.
+- `tools/linkExternal/README.md`: creates, repairs and audits every link in `links.json`.
 - `tools/herdr-plugins/`: local Herdr plugins (machine-specific).
 - `tools/pipedream/notion-to-google-calendar/`: Notion ↔ Google Calendar sync. Run via `mise //notion-gcal:dev` / `:test`.
 

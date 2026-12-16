@@ -51,8 +51,8 @@ try:
 except ImportError:
     sys.exit(
         "ERROR: the json5 package is required to read links.json.\n"
-        "Run this tool with `uv run tools/syncLinks/sync.py ...`, or install it with\n"
-        "`pip install -r tools/syncLinks/requirements.txt`."
+        "Run this tool with `uv run tools/linkExternal/sync.py ...`, or install it with\n"
+        "`pip install -r tools/linkExternal/requirements.txt`."
     )
 
 
@@ -406,7 +406,7 @@ def main() -> int:
 
     config_path = Path(args.config)
     if not config_path.exists():
-        # Try relative to repo root (script is at tools/syncLinks/)
+        # Try relative to repo root (script is at tools/linkExternal/)
         script_dir = Path(__file__).parent
         repo_root = script_dir.parent.parent
         config_path = repo_root / args.config

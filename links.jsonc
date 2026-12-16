@@ -38,7 +38,7 @@
           "scope": "folder",
           "linkType": "symlink"
         },
-        // The "general" category from tools/linkSkills/categories.json.
+        // The "general" category from tools/linkSkillsInternal/categories.json.
         {
           "link": "${home}/.config/opencode/skills",
           "target": "${src}/.agents/skills",
