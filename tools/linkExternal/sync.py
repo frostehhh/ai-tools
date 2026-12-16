@@ -4,7 +4,7 @@
 # dependencies = ["json5>=0.9"]
 # ///
 """
-Create / repair / audit the links and copies listed in links.json (repo root).
+Create / repair / audit the links and copies listed in links.jsonc (tools/linkExternal).
 
 Each entry has two independent axes plus one option:
 - method   "link" (default) | "copy"      what to make at `link`
@@ -27,7 +27,7 @@ left alone with a warning.
 
 Legacy keys `type` and `mode` ("link" | "perFile") are still read, with a warning.
 
-links.json may contain comments (JSONC); it is read with the json5 package.
+links.jsonc may contain comments (JSONC); it is read with the json5 package.
 
 Never recurses into links. Stale links are reported by --check only if they are
 declared; extras are ignored.
@@ -50,7 +50,7 @@ try:
     import json5
 except ImportError:
     sys.exit(
-        "ERROR: the json5 package is required to read links.json.\n"
+        "ERROR: the json5 package is required to read links.jsonc.\n"
         "Run this tool with `uv run tools/linkExternal/sync.py ...`, or install it with\n"
         "`pip install -r tools/linkExternal/requirements.txt`."
     )
@@ -61,7 +61,7 @@ except ImportError:
 # ---------------------------------------------------------------------------
 
 def load_config(config_path: Path) -> dict:
-    """Read links.json. json5 accepts comments (JSONC) and is a superset of JSON."""
+    """Read links.jsonc. json5 accepts comments (JSONC) and is a superset of JSON."""
     with open(config_path, "r", encoding="utf-8") as f:
         return json5.load(f)
 
@@ -380,12 +380,12 @@ def expand_items(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Create / repair / audit links from links.json"
+        description="Create / repair / audit links from links.jsonc"
     )
     parser.add_argument(
         "--config",
-        default="links.json",
-        help="Path to links.json (default: links.json in repo root)",
+        default="links.jsonc",
+        help="Path to links file (default: links.jsonc next to this script)",
     )
     parser.add_argument(
         "--group",
@@ -404,15 +404,14 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    script_dir = Path(__file__).parent.resolve()
+    repo_root = script_dir.parent.parent
     config_path = Path(args.config)
     if not config_path.exists():
-        # Try relative to repo root (script is at tools/linkExternal/)
-        script_dir = Path(__file__).parent
-        repo_root = script_dir.parent.parent
-        config_path = repo_root / args.config
+        config_path = script_dir / args.config
         if not config_path.exists():
             print(f"ERROR: Config file not found: {args.config}")
-            print("Copy links.example.jsonc to links.json and customize it for your machine.")
+            print("Copy links.example.jsonc to links.jsonc (both in tools/linkExternal) and customize it for your machine.")
             return 1
 
     cfg = load_config(config_path)
@@ -421,8 +420,7 @@ def main() -> int:
         vars_dict[key] = value
 
     # Built-in variables
-    config_dir = config_path.parent.resolve()
-    vars_dict["self"] = str(config_dir)
+    vars_dict["self"] = str(repo_root)
     vars_dict["home"] = str(Path.home())
 
     # Expand all vars

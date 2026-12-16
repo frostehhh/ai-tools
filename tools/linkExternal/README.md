@@ -1,24 +1,24 @@
 # linkExternal
 
-Creates, repairs and audits every link (or copy) from this repo to its consumers, driven by `links.json` (repo root).
+As this repository is used as a source of truth for skills, agent configuration, etc., this tool is for linking specified files and configs to external directories, projects and/or repositories. creates, repairs and audits every link in `links.jsonc`, where the links are specified. 
 
 ## Why
 
-`src/` is the canonical AI config, and consumers read it through links. Doing that by hand with `mklink` drifts and breaks silently. `links.json` is the single map; this script makes the filesystem match it.
+`src/` is the canonical AI config, and consumers read it through links. Doing that by hand with `mklink` drifts and breaks silently. `links.jsonc` is the single map; this script makes the filesystem match it.
 
 ```mermaid
 flowchart LR
-  L["links.json<br/>vars + groups"] --> S(["sync.py"])
+  L["links.jsonc<br/>vars + groups"] --> S(["sync.py"])
   S -->|create / repair| FS["links or copies on disk"]
   S -->|--check| R["report + exit code"]
 ```
 
-## Configuring `links.json`
+## Configuring `links.jsonc`
 
-`links.json` is not tracked in git. Copy the example and customize it for your machine. `links.json` may contain line (`//`) and block comments, and `links.example.jsonc` documents every field inline. Because `links.json` has a `.json` extension, keep the mode line `// -*- mode: jsonc -*-` as its first line (the example already has it) so editors treat it as [JSONC](https://jsonc.org). The file is read with the [`json5`](https://pypi.org/project/json5/) package, which is a superset of JSONC (it also accepts trailing commas and unquoted keys). Write standard JSONC, with block comments that do not nest and no trailing commas, so editors and other tools can still read it:
+`links.jsonc` lives next to the script. For a fresh setup, copy `links.example.jsonc` over it and customize it for your machine. It may contain line (`//`) and block comments, and `links.example.jsonc` documents every field inline. Keep the mode line `// -*- mode: jsonc -*-` as its first line so editors treat it as [JSONC](https://jsonc.org). The file is read with the [`json5`](https://pypi.org/project/json5/) package, which is a superset of JSONC (it also accepts trailing commas and unquoted keys). Write standard JSONC, with block comments that do not nest and no trailing commas, so editors and other tools can still read it:
 
 ```bash
-cp links.example.jsonc links.json
+cp tools/linkExternal/links.example.jsonc tools/linkExternal/links.jsonc
 ```
 
 ### Variables
@@ -27,7 +27,7 @@ The `vars` object defines reusable path fragments. `${var}` expands in both `lin
 
 | Variable | Description |
 |---|---|
-| `${self}` | The directory containing `links.json` (the repo root) |
+| `${self}` | The repo root |
 | `${home}` | Your home directory (`~` on Unix, `%USERPROFILE%` on Windows) |
 
 You can add your own variables and nest them:
@@ -99,7 +99,7 @@ Use `copy` where a link would break, for example a repo that other people clone.
 
 `type` (now `linkType`) and `mode` (`link` becomes `method: "link"` with `scope: "folder"`; `perFile` becomes `scope: "items"`) are still read, with a deprecation warning.
 
-### Example: full `links.json`
+### Example: full `links.jsonc`
 
 ```json
 {
@@ -131,7 +131,7 @@ With plain `python`, install it once (`pip install -r tools/linkExternal/require
 ```bash
 python tools/linkExternal/sync.py              # create missing / fix wrong links, refresh copies
 python tools/linkExternal/sync.py --check      # audit only (links and copy drift), exit 1 if anything is off
-python tools/linkExternal/sync.py --group <name>   # one or more groups (names from links.json)
+python tools/linkExternal/sync.py --group <name>   # one or more groups (names from links.jsonc)
 python tools/linkExternal/sync.py --dry-run    # preview without changing anything
 python tools/linkExternal/sync.py --config <path>  # use another links file
 ```
@@ -149,7 +149,7 @@ On Windows, symlinks need an **elevated shell or Windows Developer Mode**. Junct
 | target missing | warning, skipped (counts as not ok) |
 | correct link | nothing |
 
-It never recurses into a link and never deletes link targets. Links that exist but are not declared in `links.json` are ignored.
+It never recurses into a link and never deletes link targets. Links that exist but are not declared in `links.jsonc` are ignored.
 
 ## What it does per copy (`method: "copy"`)
 
@@ -163,7 +163,7 @@ It never recurses into a link and never deletes link targets. Links that exist b
 
 It only touches files inside the destination. `--check` and `--dry-run` change nothing.
 
-Add, move or remove a link or copy by editing `links.json`, then re-run the script.
+Add, move or remove a link or copy by editing `links.jsonc`, then re-run the script.
 
 ## Cross-platform notes
 

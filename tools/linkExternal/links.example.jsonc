@@ -2,12 +2,12 @@
 /*
  * Example links configuration for tools/linkExternal/sync.py.
  *
- * Copy this file to links.json (gitignored) and edit the paths for your machine:
+ * Copy this file to links.jsonc (same folder) and edit the paths for your machine:
  *
- *   cp links.example.jsonc links.json
+ *   cp tools/linkExternal/links.example.jsonc tools/linkExternal/links.jsonc
  *
- * links.json may contain line and block comments. Keep the mode line above as
- * the first line so editors treat the .json file as JSONC.
+ * links.jsonc may contain line and block comments. Keep the mode line above as
+ * the first line so editors treat the file as JSONC.
  *
  * Rules for this format (https://jsonc.org):
  *   - Comments cannot be nested, and a block comment ends at the first
@@ -27,7 +27,7 @@
    * Variables may reference each other (expanded up to 5 levels).
    *
    * Built-in variables, always available without being declared:
-   *   ${self} = directory containing links.json (the repo root)
+   *   ${self} = the repo root
    *   ${home} = your home directory (~ on macOS/Linux, %USERPROFILE% on Windows)
    */
   "vars": {

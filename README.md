@@ -19,10 +19,8 @@ ai-tools/
 │   └── AGENTS.md          # shared conventions
 ├── tools/
 │   ├── linkSkillsInternal/  # sync.py + categories.json: .agents/skills → generated skill links
-│   ├── linkExternal/        # sync.py + links.json consumer: create / repair / audit links
+│   ├── linkExternal/        # sync.py + links.jsonc (+ links.example.jsonc): create / repair / audit links
 │   └── herdr-plugins/     # local Herdr plugins (machine-specific)
-├── links.example.jsonc    # example link configuration, documented inline (copy to links.json)
-├── links.json             # consumer-specific link map (gitignored)
 └── AGENTS.md              # repo-specific instructions
 ```
 
@@ -49,8 +47,8 @@ See the [OpenSpec repository](https://github.com/Fission-AI/OpenSpec) for more i
 
 ## Tools
 
-- `tools/linkSkillsInternal/` — builds the generated skill junctions from `src/.agents/skills` and `categories.json`.
-- `tools/linkExternal/` — creates, repairs and audits every link in `links.json`.
+- `tools/linkSkillsInternal/` — From the skills source of truth in `src/.agents/skills` and `categories.json`, builds the generated categorized skill junctions outputted in `src/skills`.
+- `tools/linkExternal/` — creates, repairs and audits every link in `links.jsonc`. As this repository is used as a source of truth for skills, agent configuration, etc., this tool is for linking specified files and configs to external directories, projects and/or repositories.
 - `tools/herdr-plugins/` — local Herdr plugins (machine-specific).
 - `tools/pipedream/notion-to-google-calendar/` — Notion ↔ Google Calendar sync.
 
