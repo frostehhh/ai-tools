@@ -19,5 +19,5 @@ description = "Run notion-gcal tests"
 depends = ["//tools/pipedream/notion-to-google-calendar:test"]
 
 [tasks.startup]
-description = "Start background services (Docker, Langfuse)"
+description = "Start background services (Docker, Langfuse, notion-gcal)"
 depends = ["//tools/herdr-plugins:startup"]

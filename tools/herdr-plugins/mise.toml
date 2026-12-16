@@ -8,7 +8,20 @@ depends = ["docker-desktop"]
 dir = "{{ env.LANGFUSE_DIR }}"
 run = "docker compose up -d"
 
+[tasks.notion-gcal]
+description = "Start notion-gcal sync server detached (port 3100, Langfuse uses 3000)"
+dir = "{{ config_root }}/../pipedream/notion-to-google-calendar"
+run = """
+if lsof -ti tcp:3100 >/dev/null 2>&1; then
+  echo 'notion-gcal already running'
+  exit 0
+fi
+mise run install
+PORT=3100 nohup perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' mise x -- node server.js >> "${TMPDIR:-/tmp}/notion-gcal.log" 2>&1 < /dev/null &
+echo "notion-gcal started, log: ${TMPDIR:-/tmp}/notion-gcal.log"
+"""
+
 [tasks.startup]
 description = "Start all background services"
-depends = ["langfuse"]
+depends = ["langfuse", "notion-gcal"]
 run = "echo 'Background services started'"
