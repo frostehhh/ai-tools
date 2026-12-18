@@ -2,6 +2,7 @@ import { diffPair, planActions, snapshot } from './reconcile.js';
 import { optionsOf, toProperties, toRow } from './notes.js';
 import { createMapping, fileName } from './mapping.js';
 import * as fm from './frontmatter.js';
+import { wallInZone } from '../../shared/dates.js';
 
 export const emptySummary = () => ({
   adopted: 0, pulled: 0, pushed: 0, renamed: 0, createdFiles: 0, createdRows: 0,
@@ -43,6 +44,8 @@ export function createSync({ cfg, notion, vault, state, save, log = console }) {
     }
 
     const summary = emptySummary();
+    const author = cfg.newNote.author || mostCommon(files.map((f) => f.author).filter(Boolean)) || '';
+    let creates = 0;
     const rebaseline = (pageId, relPath, row) => {
       state.pairs[pageId] = { relPath, baseline: { notion: snapshot(row), obsidian: snapshot(vault.scanOne(relPath)) } };
     };
@@ -75,8 +78,50 @@ export function createSync({ cfg, notion, vault, state, save, log = console }) {
       rebaseline(a.pageId, rel, row);
     }
 
+    async function createFile(a) {
+      if (!a.row.title) { summary.skipped++; return; }
+      const rel = fileName(a.row.title);
+      if (vault.exists(rel)) throw new Error(`${rel} exists but is not linked to ${a.row.pageId}`);
+      let body = '';
+      try { body = (await notion.getMarkdown(a.row.pageId)).trim(); }
+      catch (err) { log.warn(`[body] ${a.row.pageId}: ${err.message}`); }
+      const status = a.row.status ? map.statusToObsidian(a.row.status) : undefined;
+      const tags = [...new Set([...cfg.vault.fixedTags, ...a.row.tags.map(map.tagToObsidian)])];
+      vault.create(rel, fm.build({
+        tags,
+        dateCreated: wallInZone(Date.parse(a.row.createdTime), cfg.timeZone),
+        ...(author && { author }),
+        isDraft: cfg.newNote.isDraft,
+        ...(status && { status }),
+        source_url: a.row.url,
+        Source: 'Notion',
+      }, body ? `\n${body}\n` : ''));
+      rebaseline(a.row.pageId, rel, a.row);
+      summary.createdFiles++;
+    }
+
+    async function createRow(a) {
+      const tags = [...new Set(a.file.tags.map(map.tagToNotion).filter(Boolean))];
+      const status = (a.file.status && map.statusToNotion(a.file.status)) || cfg.notion.defaultStatus;
+      const page = await notion.createPage(cfg.databaseId, toProperties({ title: a.file.title, status, tags }, cfg));
+      const row = toRow(page, cfg);
+      try {
+        vault.write(a.file.relPath, fm.update(vault.read(a.file.relPath), { set: { source_url: page.url, Source: 'Notion' } }));
+      } catch (err) {
+        state.pairs[row.pageId] = { relPath: a.file.relPath, baseline: { notion: snapshot(row), obsidian: snapshot(a.file) } };
+        throw new Error(`created ${page.url} but could not write link into ${a.file.relPath}: ${err.message}`);
+      }
+      rebaseline(row.pageId, a.file.relPath, row);
+      log.warn(`[created-time] ${a.file.relPath}: Notion "Created time" is now, not the note's dateCreated`);
+      summary.createdRows++;
+    }
+
     for (const a of actions) {
       guard();
+      if ((a.type === 'createFile' || a.type === 'createRow') && creates >= cfg.maxCreatesPerRun) {
+        summary.skipped++;
+        continue;
+      }
       try {
         switch (a.type) {
           case 'adopt':
@@ -85,6 +130,14 @@ export function createSync({ cfg, notion, vault, state, save, log = console }) {
             break;
           case 'sync':
             await syncPair(a);
+            break;
+          case 'createFile':
+            creates++;
+            await createFile(a);
+            break;
+          case 'createRow':
+            creates++;
+            await createRow(a);
             break;
           case 'forget':
             delete state.pairs[a.pageId];
@@ -107,4 +160,10 @@ export function createSync({ cfg, notion, vault, state, save, log = console }) {
     }
     return { ...summary, text: formatSummary(summary) };
   };
+}
+
+function mostCommon(values) {
+  const counts = new Map();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }

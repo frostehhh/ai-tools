@@ -3,13 +3,15 @@ import { createBackendClient } from '@pipedream/sdk';
 import { loadConfig } from '../config.js';
 import { createProxy } from '../shared/proxy.js';
 
-const cfg = loadConfig();
+const config = loadConfig();
+const cfg = { ...config, ...config.modules['notion-to-gcal'] };
+const fleeting = config.modules['notion-to-fleeting-notes'];
 const pd = createBackendClient({
   credentials: { clientId: process.env.PIPEDREAM_CLIENT_ID, clientSecret: process.env.PIPEDREAM_CLIENT_SECRET },
   projectId: process.env.PIPEDREAM_PROJECT_ID,
   environment: process.env.PIPEDREAM_ENVIRONMENT || 'development',
 });
-const proxy = createProxy(pd, cfg.pipedream.userId, { ...cfg.http, maxRetries: 0 });
+const proxy = createProxy(pd, config.pipedream.userId, { ...config.http, maxRetries: 0 });
 const G = 'https://www.googleapis.com/calendar/v3';
 const step = async (label, fn) => {
   try { console.log('ok  ', label, await fn()); } catch (err) { console.log('FAIL', label, err.status ?? '', err.message.slice(0, 200)); }
@@ -41,4 +43,17 @@ if (pageId) {
   await step('notion get', async () => (original = (await proxy.request('notion', N)).properties[prop].title.map((t) => t.plain_text).join('')));
   await step('notion patch', async () => (await proxy.request('notion', N, { method: 'PATCH', body: title('spike') })).id);
   await step('notion restore', async () => (await proxy.request('notion', N, { method: 'PATCH', body: title(original) })).id);
+}
+
+if (fleeting?.databaseId) {
+  const D = `https://api.notion.com/v1/databases/${fleeting.databaseId}`;
+  await step('fleeting db schema', async () => Object.keys((await proxy.request('notion', D)).properties).join(', '));
+  await step('fleeting db query', async () => `${(await proxy.request('notion', `${D}/query`, { method: 'POST', body: { page_size: 1 }, idempotent: true })).results.length} row(s)`);
+}
+
+if (pageId) {
+  await step('notion markdown', async () => {
+    const r = await proxy.request('notion', `https://api.notion.com/v1/pages/${pageId}/markdown?markdown_version=v2`);
+    return `length=${r.markdown?.length ?? 0} truncated=${r.truncated}`;
+  });
 }

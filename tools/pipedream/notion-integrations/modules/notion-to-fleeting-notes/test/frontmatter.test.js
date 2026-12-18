@@ -8,7 +8,7 @@ tags:
   - philosophy
   - task
 dateCreated: 2026-02-22T23:08:46
-author: Luis Capuyon
+author: Jane Doe
 isDraft: true
 status: 0-open/backlog
 source_url: https://app.notion.com/30f50704f72a8035898df047c7147d36
@@ -24,16 +24,17 @@ test('read returns tags, status and link fields', () => {
     status: '0-open/backlog',
     sourceUrl: 'https://app.notion.com/30f50704f72a8035898df047c7147d36',
     source: 'Notion',
+    author: 'Jane Doe',
   });
 });
 
 test('read handles trailing-space tags key, missing status and Dataview key', () => {
   const t = '---\ntags: \n  - fleeting-note\ndateCreated: 2026-11-18T23:53:00\nrelated:: \n  - "[[X]]"\n---\nbody';
-  assert.deepEqual(fm.read(t), { tags: ['fleeting-note'], status: null, sourceUrl: null, source: null });
+  assert.deepEqual(fm.read(t), { tags: ['fleeting-note'], status: null, sourceUrl: null, source: null, author: null });
 });
 
 test('read on file without frontmatter', () => {
-  assert.deepEqual(fm.read('just text'), { tags: [], status: null, sourceUrl: null, source: null });
+  assert.deepEqual(fm.read('just text'), { tags: [], status: null, sourceUrl: null, source: null, author: null });
 });
 
 test('update with no changes is byte-identical', () => {

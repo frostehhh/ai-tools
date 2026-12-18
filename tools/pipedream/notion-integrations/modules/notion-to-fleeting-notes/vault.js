@@ -20,6 +20,7 @@ export function createVault(cfg) {
       title: rel.slice(0, -3).normalize('NFC'),
       status: meta.status,
       tags: meta.tags,
+      author: meta.author,
       linkId: linked ? pageId(meta.sourceUrl) : null,
       matches: meta.tags.includes(cfg.vault.matchTag),
     };

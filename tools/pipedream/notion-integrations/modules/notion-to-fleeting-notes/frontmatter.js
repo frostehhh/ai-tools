@@ -22,13 +22,14 @@ const scalar = (v) => (v == null ? null : String(v));
 
 export function read(text) {
   const { yaml, has } = split(text);
-  if (!has) return { tags: [], status: null, sourceUrl: null, source: null };
+  if (!has) return { tags: [], status: null, sourceUrl: null, source: null, author: null };
   const doc = parseDocument(yaml);
   return {
     tags: tagsOf(doc),
     status: scalar(doc.get('status')),
     sourceUrl: scalar(doc.get('source_url')),
     source: scalar(doc.get('Source')),
+    author: scalar(doc.get('author')),
   };
 }
 

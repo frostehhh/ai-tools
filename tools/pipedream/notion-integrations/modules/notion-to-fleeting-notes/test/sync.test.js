@@ -92,3 +92,68 @@ test('dry run writes nothing', async () => {
   assert.deepEqual(s.state.pairs, {});
   assert.equal(s.notion.calls.create.length, 0);
 });
+
+test('createFile: frontmatter order, local dateCreated, author fallback, body once', async () => {
+  const s = setup({ 'Existing.md': note({ link: `https://app.notion.com/${'b'.repeat(32)}` }) }, { notionOpts: { markdown: { [A]: '  Some *body*  ' } } });
+  s.notion.add('b'.repeat(32), { title: 'Existing', status: 'Not started', tags: [] });
+  s.notion.add(A, { title: 'New one?', status: 'In progress', tags: ['Psychology', 'Brand New'], created: '2026-11-18T14:33:59.000Z' });
+  const r = await s.sync({ guard });
+  assert.equal(r.createdFiles, 1);
+  assert.equal(s.read('New one?.md'), [
+    '---',
+    'tags:',
+    '  - fleeting-note',
+    '  - task',
+    '  - notion/psychology',
+    '  - notion/brand-new',
+    'dateCreated: 2026-11-18T22:33:59',
+    'author: Me',
+    'isDraft: true',
+    'status: 2-inProgress/in-progress',
+    `source_url: https://app.notion.com/p/${A}`,
+    'Source: Notion',
+    '---',
+    '',
+    'Some *body*',
+    '',
+  ].join('\n'));
+  const r2 = await s.sync({ guard });
+  assert.equal(r2.createdFiles + r2.pushed + r2.pulled, 0);
+  assert.equal(s.notion.calls.markdown.length, 1);
+});
+
+test('createFile: empty or failing markdown -> empty body; existing unlinked name -> error', async () => {
+  const s = setup({ 'Taken.md': note() }, { notionOpts: { markdown: { [A]: new Error('boom') } } });
+  s.notion.add(A, { title: 'Fine', status: null, tags: [] });
+  s.notion.add('c'.repeat(32), { title: 'Taken', status: null, tags: [] });
+  const r = await s.sync({ guard });
+  assert.ok(s.read('Fine.md').endsWith('Source: Notion\n---\n'));
+  assert.ok(!/status:/.test(s.read('Fine.md')));
+  assert.ok(r.errors.some((e) => e.action === 'createFile' && /Taken\.md exists/.test(e.error)));
+  assert.ok(s.warnings.some((w) => w.startsWith('[body]')));
+});
+
+test('createRow: mapped tags without fixed tags, default status, link written back, body untouched', async () => {
+  const s = setup({ 'Idea.md': note({ tags: ['fleeting-note', 'psychology', 'task'], body: '\nkeep me\n' }), 'Two.md': note({ status: '1-onHold/blocked' }) });
+  const r = await s.sync({ guard });
+  assert.equal(r.createdRows, 2);
+  const byTitle = Object.fromEntries(s.notion.calls.create.map((c) => [c.props.Name.title[0].text.content, c.props]));
+  assert.deepEqual(byTitle.Idea.Tags.multi_select, [{ name: 'Psychology' }]);
+  assert.deepEqual(byTitle.Idea.Status, { status: { name: 'Not started' } });
+  assert.deepEqual(byTitle.Two.Status, { status: { name: 'On-hold' } });
+  const idea = s.read('Idea.md');
+  assert.match(idea, /source_url: https:\/\/app\.notion\.com\/p\/[0-9a-f]{32}\nSource: Notion\n---\n\nkeep me\n$/);
+  assert.ok(s.warnings.some((w) => w.startsWith('[created-time]')));
+  const r2 = await s.sync({ guard });
+  assert.equal(r2.createdRows + r2.pushed + r2.pulled, 0);
+});
+
+test('maxCreatesPerRun caps creates; rest follow next run', async () => {
+  const files = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`N${i}.md`, note()]));
+  const s = setup(files, { maxCreatesPerRun: 3 });
+  const r = await s.sync({ guard });
+  assert.equal(r.createdRows, 3);
+  assert.equal(r.skipped, 2);
+  const r2 = await s.sync({ guard });
+  assert.equal(r2.createdRows, 2);
+});

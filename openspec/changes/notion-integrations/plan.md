@@ -1053,11 +1053,11 @@ Apply `createFile` (Notion → vault, body copied once) and `createRow` (vault �
 
 ### Changes Required:
 
-- [ ] 4.1 Verify markdown endpoint through the proxy
+- [x] 4.1 Verify markdown endpoint through the proxy
 
 **File**: `scripts/proxy-spike.js` — when `argv[2]` given, also `GET ${BASE}/pages/${id}/markdown?markdown_version=v2` and print `markdown.length`, `truncated`. If it fails through Pipedream, switch `getMarkdown` to `notion-to-md` with `{ blocks: { children: { list: ({ block_id, start_cursor }) => proxy.request('notion', ...) } } }` (design question "Body copy on create").
 
-- [ ] 4.2 Executor for creates
+- [x] 4.2 Executor for creates
 
 **File**: `modules/notion-to-fleeting-notes/sync.js`
 
@@ -1099,14 +1099,14 @@ case 'createRow': {
 
 Order inside a run: all `sync`/`adopt`/`forget` first, then creates (planner already emits in that order). `createPage` is a non-idempotent POST (proxy retries on 429 only), and the link write-back happens immediately after, so a crash between them is the only duplicate risk — logged by `createRow` failing to write back.
 
-- [ ] 4.3 Tests
+- [x] 4.3 Tests
 
 - `test/sync.test.js`: `createFile` writes frontmatter in vault key order (`tags, dateCreated, author, isDraft, status, source_url, Source`), `dateCreated` local offset-free (`2026-11-18T22:33:59` from `2026-11-18T14:33:59.000Z` in `Asia/Manila`), body only when markdown non-blank, markdown error → empty body + no failure; existing unlinked file with same name → error, no overwrite; `createRow` sends mapped tags without `fleeting-note`/`task`, default status when vault status unmapped/missing, writes `source_url` + `Source: Notion` back, body untouched; cap: 30 candidates with `maxCreatesPerRun: 25` → 25 created, 5 skipped; after creates, a second run is a no-op.
 
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `mise //notion:test`
+- [x] Tests pass: `mise //notion:test`
 - [ ] Spike: `cd tools/pipedream/notion-integrations && node scripts/proxy-spike.js <throwawayFleetingPageId>` prints markdown length
 - [ ] After first real run: `cd ~/Obsidian/Odyssey/"Fleeting Notes/Notes" && grep -L '^source_url:' *.md | wc -l` → `0`
 - [ ] Second run no-op: `curl -s -X POST localhost:3100/api/fleeting-notes/sync | jq '.createdFiles + .createdRows + .pushed + .pulled'` → `0`
