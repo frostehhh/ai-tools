@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { createBackendClient } from '@pipedream/sdk';
 import { loadConfig } from '../config.js';
-import { createProxy } from '../proxy.js';
+import { createProxy } from '../shared/proxy.js';
 
 const cfg = loadConfig();
 const pd = createBackendClient({

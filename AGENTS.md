@@ -28,6 +28,6 @@ Each tool has its own README. Read it before changing the tool or its data file.
 - `tools/linkSkillsInternal/README.md`: builds the generated skill junctions from `src/.agents/skills` and `categories.json`.
 - `tools/linkExternal/README.md`: creates, repairs and audits every link in `links.jsonc`.
 - `tools/herdr-plugins/`: local Herdr plugins (machine-specific).
-- `tools/pipedream/notion-to-google-calendar/`: Notion ↔ Google Calendar sync. Run via `mise //notion-gcal:dev` / `:test`.
+- `tools/pipedream/notion-integrations/`: Notion integrations server (Google Calendar sync, Odyssey fleeting-notes sync). Run via `mise //notion:dev` / `:test`; Herdr starts it (`tools/herdr-plugins`: `mise run notion`, `notion:stop`, `notion:restart`).
 
 Root `mise.toml` is a mise monorepo root. New mise projects: add to `[monorepo].config_roots` (and an alias if wanted).

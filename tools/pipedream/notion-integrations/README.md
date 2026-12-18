@@ -1,8 +1,12 @@
-# Notion ↔ Google Calendar Sync
+# Notion integrations
 
-Two-way sync between a Notion "Todos" database and a dedicated **Notion Tasks** Google Calendar, using Pipedream Connect for auth. Runs locally as a Node process.
+One local Node server hosting Notion integration modules, using Pipedream Connect for auth:
 
-## What it does
+- **notion-to-gcal** — two-way sync between a Notion "Todos" database and a dedicated **Notion Tasks** Google Calendar.
+
+## Google Calendar sync (`notion-to-gcal`)
+
+### What it does
 
 - Active tasks (`Pending`, `In progress`, `On-hold`) with `Due` today or later (or within `lookbackDays` before today) appear as calendar entries with reminders.
 - Title, date, and time edits sync both ways at startup, every 30 minutes, and on demand.
@@ -11,22 +15,30 @@ Two-way sync between a Notion "Todos" database and a dedicated **Notion Tasks** 
 ## Setup
 
 1. `cp .env.example .env` and fill in the Pipedream credentials (`PIPEDREAM_CLIENT_ID`, `PIPEDREAM_CLIENT_SECRET`, `PIPEDREAM_PROJECT_ID`, `PIPEDREAM_ENVIRONMENT=development`).
-2. Edit `sync.config.json` (see below). `notion.databaseId` is the part of the database URL before `?v=`.
+2. Edit `integrations.config.json` (see below). Database ids are the part of the database URL before `?v=`.
 3. `npm install`, then `npm run dev` (`PORT=3001 npm run dev` if 3000 is taken).
 4. Open http://localhost:3000, connect Notion and Google Calendar.
 
-## Configuration (`sync.config.json`)
+## Configuration (`integrations.config.json`)
 
-Values are merged over defaults and validated with `zod`. Unknown keys fail at startup with a readable message. Env overrides: `POLL_INTERVAL_MINUTES`, `SYNC_TIME_ZONE`, `PIPEDREAM_USER_ID`, `NOTION_DATABASE_ID`, `NOTION_TITLE_PROPERTY`, `NOTION_DATE_PROPERTY`.
+Values are merged over defaults and validated with `zod`. Unknown keys fail at startup with a readable message. Shape: shared keys at the top level, each module under `modules.<name>`.
+
+Shared keys (env overrides `SYNC_TIME_ZONE`, `PIPEDREAM_USER_ID`):
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `pollIntervalMinutes` | `30` | `0` disables polling, otherwise at least `1` |
-| `runOnStart` | `true` | Run a sync at boot |
 | `staleLockMinutes` | `15` | A run holding the lock longer is superseded |
 | `timeZone` | `Asia/Manila` | IANA zone for date-only math and zone-less datetimes |
 | `pipedream.userId` | `demo-user-1` | Pipedream `external_user_id` |
 | `http.timeoutSeconds` / `http.maxRetries` | `30` / `3` | Per-request timeout and retry cap (0–5) |
+
+`modules.notion-to-gcal` (env overrides `POLL_INTERVAL_MINUTES`, `NOTION_DATABASE_ID`, `NOTION_TITLE_PROPERTY`, `NOTION_DATE_PROPERTY`):
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `enabled` | `true` | Mount the module |
+| `pollIntervalMinutes` | `30` | `0` disables polling, otherwise at least `1` |
+| `runOnStart` | `true` | Run a sync at boot |
 | `notion.databaseId` | | Database to sync |
 | `notion.titleProperty` / `dateProperty` | `Name` / `Due` | Title and date properties |
 | `notion.statusProperty` / `statusPropertyType` | `Status` / `status` | Use `select` if the property is a select |
@@ -40,7 +52,7 @@ Values are merged over defaults and validated with `zod`. Unknown keys fail at s
 | `twoWay.enabled` | `true` | Pull Calendar edits into Notion |
 | `twoWay.onEventDeleted` | `markDropped` | Or `ignore` (entry is recreated) |
 
-## Date mapping
+### Date mapping
 
 | Notion `Due` | Calendar entry |
 |--------------|----------------|
@@ -51,23 +63,23 @@ Values are merged over defaults and validated with `zod`. Unknown keys fail at s
 
 A datetime without an offset uses the Notion `time_zone`, else `timeZone`.
 
-## Reminders
+### Reminders
 
-Presets: `light`, `standard` (default), `heavy`. All-day entries count back from midnight of the start date, so `standard` = day before 18:00 and 09:00; timed = 60 and 10 minutes before. `reminders.byTag` maps a Notion tag to a preset per kind (`allDay`, `timed`); `reminders.presets` defines or overrides presets (a list, or `{ allDay, timed }`). Max 5 reminders per entry. Edits in Calendar to reminders survive syncs; use `POST /api/reapply-reminders` after changing presets.
+Presets: `light`, `standard` (default), `heavy`. All-day entries count back from midnight of the start date, so `standard` = day before 18:00 and 09:00; timed = 60 and 10 minutes before. `reminders.byTag` maps a Notion tag to a preset per kind (`allDay`, `timed`); `reminders.presets` defines or overrides presets (a list, or `{ allDay, timed }`). Max 5 reminders per entry. Edits in Calendar to reminders survive syncs; use `POST /api/gcal/reapply-reminders` after changing presets.
 
-## How sync works
+### How sync works
 
 - **Calendar delta:** Calendar changes are read with `syncToken`; the first run, or HTTP 410, does a full list. A full list adopts untracked events carrying a known `notionPageId`, so losing state never duplicates entries.
-- **Baselines:** `sync-state.db` (SQLite) stores the last-synced fields per page. A pure planner compares Notion, the calendar delta, and the baseline, so own writes never echo.
+- **Baselines:** `data/notion-to-gcal.db` (SQLite) stores the last-synced fields per page. A pure planner compares Notion, the calendar delta, and the baseline, so own writes never echo.
 - **Conflicts:** both sides changed → Notion wins, logged as `[conflict]`.
-- **Run lock:** runs never overlap (`POST /api/sync` returns 409 while busy). A lock older than `staleLockMinutes` is superseded and the old run aborts at its next step.
+- **Run lock:** runs never overlap (`POST /api/gcal/sync` returns 409 while busy). A lock older than `staleLockMinutes` is superseded and the old run aborts at its next step.
 - **Retries:** `GET`, `PATCH`, `DELETE`, and read-only `POST` retry on timeout, 429, 5xx with backoff. Creating `POST`s retry only on 429.
 - **Shutdown:** SIGINT/SIGTERM stops polling, waits up to 10 s for the current run, and exits.
 - **Not synced:** status, tags, reminders from Calendar to Notion; Notion pages are never created from Calendar; recurring Calendar events are left alone.
 
-## State
+### State
 
-`sync-state.db` (SQLite via `better-sqlite3`, WAL mode, gitignored; tables `meta` and `pages`, one transaction per save). An old `sync-state.json` is imported once on first start and renamed to `sync-state.json.migrated`. To reset, stop the server and delete `sync-state.db*`; entries are re-adopted on the next run. Delete it too if the "Notion Tasks" calendar was deleted.
+`data/notion-to-gcal.db` (SQLite via `better-sqlite3`, WAL mode, gitignored; tables `meta` and `pages`, one transaction per save). An old `sync-state.json` next to it is imported once on first start and renamed to `sync-state.json.migrated`. To reset, stop the server and delete `data/notion-to-gcal.db*`; entries are re-adopted on the next run. Delete it too if the "Notion Tasks" calendar was deleted.
 
 ## Routes
 
@@ -75,15 +87,16 @@ Presets: `light`, `standard` (default), `heavy`. All-day entries count back from
 |-------|--------|---------|
 | `/api/token?app=` | GET | Connect token and link |
 | `/api/accounts` | GET | Connected accounts |
-| `/api/sync` | POST | Run a sync now; returns `created/updated/deleted/pulled/conflicts/errors` |
-| `/api/sync-status` | GET | Run times, synced count, interval, `running` |
-| `/api/reapply-reminders` | POST | Re-set reminders on all tracked entries |
-| `/api/cleanup-legacy` | POST | Dry run by default; see below |
-| `/api/notion-to-google-calendar` | POST | Create a one-off timed entry (`{ title, date }`) |
+| `/api/modules` | GET | Mounted modules and route prefixes |
+| `/api/gcal/sync` | POST | Run a sync now; returns `created/updated/deleted/pulled/conflicts/errors` |
+| `/api/gcal/sync-status` | GET | Run times, synced count, interval, `running` |
+| `/api/gcal/reapply-reminders` | POST | Re-set reminders on all tracked entries |
+| `/api/gcal/cleanup-legacy` | POST | Dry run by default; see below |
+| `/api/gcal/manual-event` | POST | Create a one-off timed entry (`{ title, date }`) |
 
-## Legacy cleanup
+### Legacy cleanup
 
-The old demo wrote entries to your **primary** calendar. `POST /api/cleanup-legacy` with `{}` lists them (`dryRun: true`, nothing deleted). To delete, send `{ "confirm": true, "ids": [...] }` with IDs from the dry run. The UI has Preview and Delete buttons. This is the only code that touches `primary`.
+The old demo wrote entries to your **primary** calendar. `POST /api/gcal/cleanup-legacy` with `{}` lists them (`dryRun: true`, nothing deleted). To delete, send `{ "confirm": true, "ids": [...] }` with IDs from the dry run. The UI has Preview and Delete buttons. This is the only code that touches `primary`.
 
 ## Tests
 

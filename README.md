@@ -50,7 +50,7 @@ See the [OpenSpec repository](https://github.com/Fission-AI/OpenSpec) for more i
 - `tools/linkSkillsInternal/` — From the skills source of truth in `src/.agents/skills` and `categories.json`, builds the generated categorized skill junctions outputted in `src/skills`.
 - `tools/linkExternal/` — creates, repairs and audits every link in `links.jsonc`. As this repository is used as a source of truth for skills, agent configuration, etc., this tool is for linking specified files and configs to external directories, projects and/or repositories.
 - `tools/herdr-plugins/` — local Herdr plugins (machine-specific).
-- `tools/pipedream/notion-to-google-calendar/` — Notion ↔ Google Calendar sync.
+- `tools/pipedream/notion-integrations/` — Notion integrations server: Google Calendar sync and Odyssey fleeting-notes sync.
 
 ## Mise tasks
 
@@ -58,7 +58,7 @@ Root `mise.toml` is a [monorepo root](https://mise.jdx.dev/tasks/monorepo.html).
 
 ```sh
 mise tasks --all                # list all tasks
-mise //notion-gcal:dev          # run sync server
-mise //notion-gcal:test
+mise //notion:dev               # run notion-integrations server
+mise //notion:test
 mise //herdr:startup
 ```

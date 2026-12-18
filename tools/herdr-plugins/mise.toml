@@ -8,20 +8,41 @@ depends = ["docker-desktop"]
 dir = "{{ env.LANGFUSE_DIR }}"
 run = "docker compose up -d"
 
-[tasks.notion-gcal]
-description = "Start notion-gcal sync server detached (port 3100, Langfuse uses 3000)"
-dir = "{{ config_root }}/../pipedream/notion-to-google-calendar"
+[tasks.notion]
+description = "Start notion-integrations server detached (port 3100, Langfuse uses 3000)"
+dir = "{{ config_root }}/../pipedream/notion-integrations"
 run = """
-if lsof -ti tcp:3100 >/dev/null 2>&1; then
-  echo 'notion-gcal already running'
+if lsof -ti tcp:3100 -sTCP:LISTEN >/dev/null 2>&1; then
+  echo 'notion already running'
   exit 0
 fi
 mise run install
-PORT=3100 nohup perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' mise x -- node server.js >> "${TMPDIR:-/tmp}/notion-gcal.log" 2>&1 < /dev/null &
-echo "notion-gcal started, log: ${TMPDIR:-/tmp}/notion-gcal.log"
+PORT=3100 nohup perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' mise x -- node server.js >> "${TMPDIR:-/tmp}/notion-integrations.log" 2>&1 < /dev/null &
+echo "notion started, log: ${TMPDIR:-/tmp}/notion-integrations.log"
 """
+
+[tasks."notion:stop"]
+description = "Stop notion-integrations server (SIGTERM, force kill after 15 s)"
+run = """
+pids=$(lsof -ti tcp:3100 -sTCP:LISTEN || true)
+if [ -z "$pids" ]; then
+  echo 'notion not running'
+  exit 0
+fi
+kill -TERM $pids
+for _ in $(seq 1 15); do
+  lsof -ti tcp:3100 -sTCP:LISTEN >/dev/null 2>&1 || { echo 'notion stopped'; exit 0; }
+  sleep 1
+done
+kill -KILL $pids 2>/dev/null || true
+echo 'notion force-killed'
+"""
+
+[tasks."notion:restart"]
+description = "Restart notion-integrations server"
+run = ["mise run notion:stop", "mise run notion"]
 
 [tasks.startup]
 description = "Start all background services"
-depends = ["langfuse", "notion-gcal"]
+depends = ["langfuse", "notion"]
 run = "echo 'Background services started'"

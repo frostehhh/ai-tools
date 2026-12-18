@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Notion ↔ Google Calendar Sync</title>
+  <title>Notion Integrations</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; color: #111; }
     h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
@@ -27,7 +27,7 @@
   </style>
 </head>
 <body>
-  <h1>🔗 Notion ↔ Google Calendar Sync</h1>
+  <h1>🔗 Notion Integrations</h1>
   <p>Environment: <strong>development</strong> | Project: <code>proj_Das5blo</code></p>
 
   <div class="card">
@@ -38,7 +38,7 @@
   </div>
 
   <div class="card">
-    <h2>2. Sync Status</h2>
+    <h2>2. Google Calendar sync</h2>
     <div id="sync-status">
       <div class="status-row"><span>Auto-polling</span><span class="badge" id="poll-badge">checking…</span></div>
       <div class="status-row"><span>Last sync</span><span id="last-sync">—</span></div>
@@ -100,9 +100,9 @@
 
     async function loadSyncStatus() {
       try {
-        const res = await fetch('/api/sync-status');
+        const res = await fetch('/api/gcal/sync-status');
         const data = await res.json();
-        const lastRun = data.lastRunFinishedAt || data.lastSyncAt;
+        const lastRun = data.lastRunFinishedAt;
         document.getElementById('last-sync').textContent = lastRun
           ? new Date(lastRun).toLocaleString()
           : 'Never';
@@ -129,7 +129,7 @@
       resultEl.className = '';
 
       try {
-        const res = await fetch('/api/sync', { method: 'POST' });
+        const res = await fetch('/api/gcal/sync', { method: 'POST' });
         const data = await res.json();
         if (data.success) {
           resultEl.textContent = `created ${data.created} · updated ${data.updated} · deleted ${data.deleted} · pulled ${data.pulled} · conflicts ${data.conflicts} · errors ${data.errors.length}`;
@@ -163,7 +163,7 @@
       resultEl.className = '';
 
       try {
-        const res = await fetch('/api/notion-to-google-calendar', {
+        const res = await fetch('/api/gcal/manual-event', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title, date: new Date(dateVal).toISOString() })
@@ -189,7 +189,7 @@
       const del = document.getElementById('btn-legacy-delete');
       const out = document.getElementById('legacy-result');
       out.textContent = '';
-      const res = await fetch('/api/cleanup-legacy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const res = await fetch('/api/gcal/cleanup-legacy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const data = await res.json();
       if (data.error) { out.textContent = 'Error: ' + data.error; out.className = 'error'; return; }
       previewIds = data.events.map((e) => e.id);
@@ -206,7 +206,7 @@
     }
     async function deleteLegacy() {
       const out = document.getElementById('legacy-result');
-      const res = await fetch('/api/cleanup-legacy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true, ids: previewIds }) });
+      const res = await fetch('/api/gcal/cleanup-legacy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: true, ids: previewIds }) });
       out.textContent = JSON.stringify(await res.json(), null, 2);
       document.getElementById('legacy-list').innerHTML = '';
       document.getElementById('btn-legacy-delete').style.display = 'none';
@@ -214,7 +214,7 @@
     async function reapplyReminders() {
       const out = document.getElementById('reminders-result');
       out.textContent = 'Working…';
-      const res = await fetch('/api/reapply-reminders', { method: 'POST' });
+      const res = await fetch('/api/gcal/reapply-reminders', { method: 'POST' });
       out.textContent = JSON.stringify(await res.json(), null, 2);
     }
     document.getElementById('btn-legacy-preview').onclick = previewLegacy;

@@ -1,26 +1,16 @@
 import fs from 'fs';
 import path from 'path';
-import Database from 'better-sqlite3';
+import { openDb } from '../../shared/sqlite.js';
 
-const FILE = path.resolve('sync-state.db');
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+  CREATE TABLE IF NOT EXISTS pages (page_id TEXT PRIMARY KEY, event_id TEXT NOT NULL, baseline TEXT NOT NULL);
+`;
 const META_KEYS = ['lastRunStartedAt', 'lastRunFinishedAt', 'calendarId', 'syncToken'];
 export const emptyState = () => ({ lastRunStartedAt: null, lastRunFinishedAt: null, calendarId: null, syncToken: null, pages: {} });
 
-export function createStore(file = FILE, legacyFile = path.join(path.dirname(file), 'sync-state.json')) {
-  let db;
-  try {
-    db = new Database(file);
-    db.pragma('journal_mode = WAL');
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
-      CREATE TABLE IF NOT EXISTS pages (page_id TEXT PRIMARY KEY, event_id TEXT NOT NULL, baseline TEXT NOT NULL);
-    `);
-  } catch (err) {
-    if (err.code === 'SQLITE_NOTADB' || err.code === 'SQLITE_CORRUPT') {
-      throw new Error(`${file} is not a valid SQLite database. Fix or delete it (entries are re-adopted on the next run).`);
-    }
-    throw err;
-  }
+export function createStore(file, legacyFile = path.join(path.dirname(file), 'sync-state.json')) {
+  const db = openDb(file, SCHEMA);
 
   const getMeta = db.prepare('SELECT key, value FROM meta');
   const setMeta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFilter, toTask } from '../notion.js';
-import { DEFAULTS as cfg } from '../config.js';
+import { buildFilter, toTask } from '../tasks.js';
+import { defaults } from '../config.js';
+
+const cfg = { timeZone: 'Asia/Manila', ...defaults };
 
 test('filter: status OR and date on or after today', () => {
   const f = buildFilter(cfg, '2026-11-10');

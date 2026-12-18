@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { eventFields, pullToNotion, sameFields, taskFields, toEventTimes } from '../mapping.js';
-import { DEFAULTS as cfg } from '../config.js';
+import { defaults } from '../config.js';
+
+const cfg = { timeZone: 'Asia/Manila', ...defaults };
 
 const t = (o) => ({ title: 'A', start: '2026-11-12', end: null, timeZone: null, durationMinutes: null, ...o });
 

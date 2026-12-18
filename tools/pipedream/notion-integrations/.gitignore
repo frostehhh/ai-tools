@@ -5,3 +5,4 @@ sync-state.json.tmp
 sync-state.json.migrated
 sync-state.db*
 synced-tasks.json
+data/
