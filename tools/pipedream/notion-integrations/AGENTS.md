@@ -4,6 +4,7 @@ Express app using Pipedream Connect. One server hosts integration modules; each 
 
 Modules:
 - `notion-to-gcal`: two-way sync between the Notion Todos database and a dedicated "Notion Tasks" Google Calendar.
+- `notion-to-fleeting-notes`: two-way property sync between the Notion Fleeting Notes database and `~/Obsidian/Odyssey/Fleeting Notes/Notes/`.
 
 ## Layout
 
@@ -19,13 +20,14 @@ Modules:
 | `modules/index.js` | Module registry |
 | `modules/<name>/index.js` | Module contract: `{ name, route, defaults, schema, create(ctx) → { ready, sync({ guard, dryRun }), onStart, onFinish, status(), routes(router), close() } }` |
 | `modules/notion-to-gcal/` | `tasks.js` (Todos query/mapping), `calendar.js`, `mapping.js`, `reconcile.js` (pure `planActions`), `reminders.js`, `legacy.js`, `state.js`, `sync.js` |
+| `modules/notion-to-fleeting-notes/` | `notes.js` (Notion row model), `frontmatter.js` (`yaml` Document codec), `vault.js` (scan, tag index, atomic writes, rename), `mapping.js` (status/tag/filename), `reconcile.js` (pure `planActions`, `diffPair`), `state.js`, `sync.js` |
 | `**/test/*.test.js` | `node:test` suites next to the code they test |
 | `data/<module>.db` | SQLite state per module (gitignored) |
 | `scripts/proxy-spike.js` | Checks proxy supports PATCH/DELETE/syncToken |
 | `public/index.html` | UI |
 | `.env` / `.env.example` | Pipedream secrets and optional overrides. `.env` is gitignored. Never read it or commit it. |
 
-Routes: shared `/api/token`, `/api/accounts`, `/api/modules`; per module `/api/<route>/sync[?dryRun=1]`, `/api/<route>/sync-status`, plus module routes (`notion-to-gcal` → `/api/gcal/*`).
+Routes: shared `/api/token`, `/api/accounts`, `/api/modules`; per module `/api/<route>/sync[?dryRun=1]`, `/api/<route>/sync-status`, plus module routes (`notion-to-gcal` → `/api/gcal/*`, `notion-to-fleeting-notes` → `/api/fleeting-notes/*`).
 
 ## Run
 
@@ -65,6 +67,14 @@ The installed `@pipedream/sdk` is v1.8.x, older than the current docs. Do not co
 - Only `/api/gcal/cleanup-legacy` touches the `primary` calendar.
 - Notion wins conflicts. `patchEvent` never sends `reminders`.
 
+### notion-to-fleeting-notes
+- Link signal is `source_url` + `Source: Notion` only, matched by normalized page id. Never match by title.
+- Only title (filename), `status`, `tags` sync. Note bodies are written once on create, never again. Other frontmatter keys are preserved.
+- Frontmatter edits go through `frontmatter.js` (`yaml` Document API, in-place changes); a file is rewritten only when a mapped value changes. Writes are atomic (dot-prefixed temp file + rename).
+- Per-side baselines; Obsidian wins conflicts; tag changes are applied as deltas. First sight of a linked pair adopts it with no writes.
+- Deletes only unlink. Creates are capped by `maxCreatesPerRun`.
+- Tests use a temp vault (`test/helpers.js`) and an in-memory Notion fake (`test/fake-notion.js`); never point tests at the real vault.
+
 ## Testing
 
 ```bash
@@ -73,4 +83,6 @@ node scripts/proxy-spike.js [throwawayNotionPageId]
 curl -s localhost:3100/api/gcal/sync-status
 curl -s -X POST localhost:3100/api/gcal/sync
 curl -s -X POST localhost:3100/api/gcal/cleanup-legacy -H 'Content-Type: application/json' -d '{}'
+curl -s -X POST 'localhost:3100/api/fleeting-notes/sync?dryRun=1' | jq .counts
+curl -s localhost:3100/api/fleeting-notes/schema
 ```

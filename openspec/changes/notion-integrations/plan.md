@@ -1127,12 +1127,12 @@ Document the fleeting-notes module and point the `notion` skill at the tool.
 
 ### Changes Required:
 
-- [ ] 5.1 Tool docs
+- [x] 5.1 Tool docs
 
 - `README.md`: add "Fleeting notes" section — what syncs (title/status/tags both ways, bodies once on create), link signal, status/tag mapping tables, conflict rule, deletes, schedule (6 h, `runOnStart`), `maxCreatesPerRun`, dry run, config keys table for `modules.notion-to-fleeting-notes`, routes (`/api/fleeting-notes/sync[?dryRun=1]`, `/sync-status`, `/schema`), state `data/notion-to-fleeting-notes.db` + reset (delete db; pairs re-adopted silently). Add Herdr section: `mise run notion | notion:stop | notion:restart` from `tools/herdr-plugins`, log path.
 - `AGENTS.md` (tool): invariants — vault bodies never rewritten after create; frontmatter edits via `yaml` Document only; Obsidian wins conflicts; never match by title; atomic writes.
 
-- [ ] 5.2 Skill reference
+- [x] 5.2 Skill reference
 
 **File**: `src/.agents/skills/notion/references/fleeting-notes-sync.md` — replace "Core workflow", "Confirmation checkpoint", "Pull", "Push" with:
 
@@ -1155,8 +1155,8 @@ Keep "What this syncs", "Notion schema", "Obsidian side", "Tag mapping", "Status
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] `rg -n "notion-create-pages|grep -L '\^source_url" src/.agents/skills/notion/references/fleeting-notes-sync.md` returns nothing
-- [ ] `python tools/linkSkillsInternal/sync.py` runs clean (no skill rename, sanity only)
+- [x] `rg -n "notion-create-pages|grep -L '\^source_url" src/.agents/skills/notion/references/fleeting-notes-sync.md` returns nothing
+- [x] `python tools/linkSkillsInternal/sync.py` runs clean (no skill rename, sanity only)
 
 #### Manual Verification:
 - [ ] Ask an agent "sync fleeting notes" → it uses the dry-run endpoint and asks before the real sync
