@@ -565,11 +565,11 @@ Register `notion-to-fleeting-notes`. Each run reads the Notion DB, scans the vau
 
 ### Changes Required:
 
-- [ ] 2.1 Dependency
+- [x] 2.1 Dependency
 
 `npm install yaml@^2` (in `<tool>/`).
 
-- [ ] 2.2 Module config
+- [x] 2.2 Module config
 
 **File**: `modules/notion-to-fleeting-notes/config.js`
 
@@ -631,7 +631,7 @@ Root `config.js`: `if (env.ODYSSEY_VAULT_PATH) cfg.modules['notion-to-fleeting-n
 
 `modules/index.js`: `export const MODULES = [gcal, fleeting];`.
 
-- [ ] 2.3 Notion row model
+- [x] 2.3 Notion row model
 
 **File**: `modules/notion-to-fleeting-notes/notes.js`
 
@@ -666,7 +666,7 @@ export const optionsOf = (db, cfg) => ({
 });
 ```
 
-- [ ] 2.4 Vault reader + frontmatter codec
+- [x] 2.4 Vault reader + frontmatter codec
 
 **File**: `modules/notion-to-fleeting-notes/frontmatter.js`
 
@@ -769,7 +769,7 @@ export function createVault(cfg) {
 
 Temp files start with `.` and end in `.tmp`, so Obsidian ignores them.
 
-- [ ] 2.5 State
+- [x] 2.5 State
 
 **File**: `modules/notion-to-fleeting-notes/state.js`
 
@@ -791,7 +791,7 @@ export function createStore(file) {
 
 `pairs[pageId] = { relPath, baseline: { notion: { title, status, tags }, obsidian: { title, status, tags } } }`.
 
-- [ ] 2.6 Planner (pairing + adopt only in this phase)
+- [x] 2.6 Planner (pairing + adopt only in this phase)
 
 **File**: `modules/notion-to-fleeting-notes/reconcile.js`
 
@@ -826,7 +826,7 @@ export function planActions({ rows, files, state }) {
 }
 ```
 
-- [ ] 2.7 Sync executor + module index
+- [x] 2.7 Sync executor + module index
 
 **File**: `modules/notion-to-fleeting-notes/sync.js`
 
@@ -869,11 +869,11 @@ const describe = (a) => ({ type: a.type, pageId: a.row?.pageId ?? a.pageId, titl
 
 **File**: `modules/notion-to-fleeting-notes/index.js` — contract like gcal: `name: 'notion-to-fleeting-notes'`, `route: 'fleeting-notes'`, `ready: Boolean(cfg.databaseId)`, `status()` → `{ lastRunStartedAt, lastRunFinishedAt, pairedCount, databaseId, vault: vault.root + folder, pollIntervalMinutes }`, `routes(router)` adds `GET /schema` returning `getDatabase(databaseId)` property names/types/options (used to verify mapping).
 
-- [ ] 2.8 UI panel
+- [x] 2.8 UI panel
 
 `public/index.html`: "Fleeting notes" card — status line (last run, paired count, interval, running badge), buttons **Sync now** (`POST /api/fleeting-notes/sync`), **Dry run** (`POST /api/fleeting-notes/sync?dryRun=1`, render actions grouped by type as `<details>` lists), **Schema** (`GET /api/fleeting-notes/schema`, `<pre>`). Same `.card`, `button.primary`, badge classes.
 
-- [ ] 2.9 Tests
+- [x] 2.9 Tests
 
 - `modules/notion-to-fleeting-notes/test/frontmatter.test.js`: `read` on vault-shaped fixtures (trailing-space `tags: `, `related::` key, no final newline, `?` in values); `update` with only `set.status` changes only that line (string compare); tag add/remove keeps other items and 2-space block indentation; body bytes preserved; `dateCreated: 2026-02-22T23:08:46` unchanged after update.
 - `.../test/vault.test.js`: temp dir vault (`fs.mkdtempSync`) with linked/unlinked/non-fleeting files; `scan` filters by `matchTag`, normalizes both link forms; `create` refuses existing; `rename` allows case-only rename; `write` leaves no `.tmp`.
@@ -883,11 +883,11 @@ const describe = (a) => ({ type: a.type, pageId: a.row?.pageId ?? a.pageId, titl
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `mise //notion:test`
-- [ ] Config validates with new module: `cd tools/pipedream/notion-integrations && node -e "import('./config.js').then(m => console.log(Object.keys(m.loadConfig().modules)))"`
+- [x] Tests pass: `mise //notion:test`
+- [x] Config validates with new module: `cd tools/pipedream/notion-integrations && node -e "import('./config.js').then(m => console.log(Object.keys(m.loadConfig().modules)))"`
 - [ ] Notion DB reachable through Pipedream: `curl -s localhost:3100/api/fleeting-notes/schema | jq 'keys'` lists `Name`, `Status`, `Tags`
 - [ ] Dry run counts: `curl -s -X POST 'localhost:3100/api/fleeting-notes/sync?dryRun=1' | jq '[.actions[].type] | group_by(.) | map({(.[0]): length}) | add'` → `adopt: 56`, `createRow: 9`, `createFile` = Notion rows not in vault
-- [ ] Vault untouched: `git -C ~/Obsidian/Odyssey status --porcelain "Fleeting Notes/"` empty after a real run
+- [x] Vault untouched: `git -C ~/Obsidian/Odyssey status --porcelain "Fleeting Notes/"` empty after a real run
 
 #### Manual Verification:
 - [ ] Before the first real run, share the Fleeting Notes database with the Pipedream Notion connection if `/schema` returns 404

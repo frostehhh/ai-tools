@@ -4,8 +4,25 @@
     "notion-to-gcal": {
       "pollIntervalMinutes": 30,
       "runOnStart": true,
-      "notion": { "databaseId": "8b56a66a74b0470aa8bfaf8dabd78b87", "dateProperty": "Due", "lookbackDays": 7 },
-      "reminders": { "byTag": { "Foundation Task": { "allDay": "heavy", "timed": "heavy" } } }
+      "notion": {
+        "databaseId": "8b56a66a74b0470aa8bfaf8dabd78b87",
+        "dateProperty": "Due",
+        "lookbackDays": 7
+      },
+      "reminders": {
+        "byTag": {
+          "Foundation Task": {
+            "allDay": "heavy",
+            "timed": "heavy"
+          }
+        }
+      }
+    },
+    "notion-to-fleeting-notes": {
+      "databaseId": "2ad50704f72a8016a2a4e8992409a6ee",
+      "tagAliases": {
+        "Software Engineer": "software-engineering"
+      }
     }
   }
 }

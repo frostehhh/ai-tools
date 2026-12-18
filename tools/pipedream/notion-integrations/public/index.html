@@ -52,6 +52,23 @@
   </div>
 
   <div class="card">
+    <h2>3. Fleeting notes sync</h2>
+    <p>Notion Fleeting Notes ↔ Odyssey <code>Fleeting Notes/Notes</code>. Properties sync both ways; bodies are copied once on create.</p>
+    <div>
+      <div class="status-row"><span>Auto-polling</span><span class="badge" id="fn-poll-badge">checking…</span></div>
+      <div class="status-row"><span>Last sync</span><span id="fn-last-sync">—</span></div>
+      <div class="status-row"><span>Paired notes</span><span id="fn-paired">—</span></div>
+      <div class="status-row"><span>Folder</span><span id="fn-folder">—</span></div>
+    </div>
+    <button id="btn-fn-sync" class="primary">Sync Now</button>
+    <button id="btn-fn-dry">Dry run</button>
+    <button id="btn-fn-schema">Show Notion schema</button>
+    <div id="fn-result"></div>
+    <div id="fn-actions"></div>
+    <pre id="fn-schema" style="display:none"></pre>
+  </div>
+
+  <div class="card">
     <h2>Legacy cleanup</h2>
     <p>Old entries on your primary calendar from the previous demo sync.</p>
     <button id="btn-legacy-preview">Preview legacy cleanup</button>
@@ -61,13 +78,13 @@
   </div>
 
   <div class="card">
-    <h2>3. Connected Accounts</h2>
+    <h2>4. Connected Accounts</h2>
     <button id="btn-refresh">Refresh Accounts</button>
     <pre id="accounts">Click refresh to see connected accounts.</pre>
   </div>
 
   <div class="card">
-    <h2>4. Manual Tool: Create Calendar Event</h2>
+    <h2>5. Manual Tool: Create Calendar Event</h2>
     <p>Create a one-off Google Calendar event using your connected account.</p>
     <input type="text" id="event-title" placeholder="Event title" value="Team Standup">
     <input type="datetime-local" id="event-date">
@@ -221,6 +238,84 @@
     document.getElementById('btn-legacy-delete').onclick = deleteLegacy;
     document.getElementById('btn-reminders').onclick = reapplyReminders;
 
+    async function loadFleetingStatus() {
+      try {
+        const res = await fetch('/api/fleeting-notes/sync-status');
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById('fn-last-sync').textContent = d.lastRunFinishedAt ? new Date(d.lastRunFinishedAt).toLocaleString() : 'Never';
+        document.getElementById('fn-paired').textContent = d.pairedCount ?? 0;
+        document.getElementById('fn-folder').textContent = d.folder ?? '—';
+        const b = document.getElementById('fn-poll-badge');
+        if (d.databaseId && d.pollIntervalMinutes > 0) {
+          b.textContent = `${d.running ? 'Running' : 'Active'} (every ${d.pollIntervalMinutes} min)`;
+          b.className = 'badge ok';
+        } else {
+          b.textContent = d.databaseId ? 'Polling off' : 'No DB ID';
+          b.className = 'badge warn';
+        }
+      } catch (err) {
+        console.error('Failed to load fleeting status:', err);
+      }
+    }
+
+    function renderActions(actions) {
+      const el = document.getElementById('fn-actions');
+      el.innerHTML = '';
+      const groups = {};
+      for (const a of actions) (groups[a.type] ??= []).push(a);
+      for (const [type, list] of Object.entries(groups)) {
+        const det = document.createElement('details');
+        const sum = document.createElement('summary');
+        sum.textContent = `${type} (${list.length})`;
+        det.appendChild(sum);
+        const ul = document.createElement('ul');
+        for (const a of list) {
+          const li = document.createElement('li');
+          li.textContent = `${a.title ?? a.file ?? a.pageId}${a.changes ? ' — ' + JSON.stringify(a.changes) : ''}`;
+          ul.appendChild(li);
+        }
+        det.appendChild(ul);
+        el.appendChild(det);
+      }
+    }
+
+    async function fleetingSync(dryRun) {
+      const out = document.getElementById('fn-result');
+      out.textContent = dryRun ? 'Planning…' : 'Syncing…';
+      out.className = '';
+      document.getElementById('fn-actions').innerHTML = '';
+      try {
+        const res = await fetch(`/api/fleeting-notes/sync${dryRun ? '?dryRun=1' : ''}`, { method: 'POST' });
+        const d = await res.json();
+        if (!d.success) { out.textContent = 'Error: ' + d.error; out.className = 'error'; return; }
+        if (dryRun) {
+          out.textContent = Object.entries(d.counts).map(([k, v]) => `${k} ${v}`).join(' · ') || 'Nothing to do';
+          renderActions(d.actions);
+        } else {
+          out.textContent = d.text;
+          if (d.errors.length) out.textContent += '\n' + d.errors.map((e) => `${e.action} ${e.title ?? e.file ?? e.pageId}: ${e.error}`).join('\n');
+          out.className = d.errors.length ? 'error' : 'success';
+        }
+        loadFleetingStatus();
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+        out.className = 'error';
+      }
+    }
+
+    async function fleetingSchema() {
+      const el = document.getElementById('fn-schema');
+      el.style.display = 'block';
+      el.textContent = 'Loading…';
+      const res = await fetch('/api/fleeting-notes/schema');
+      el.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    document.getElementById('btn-fn-sync').onclick = () => fleetingSync(false);
+    document.getElementById('btn-fn-dry').onclick = () => fleetingSync(true);
+    document.getElementById('btn-fn-schema').onclick = fleetingSchema;
+
     // Set default date to tomorrow at 9:00 AM
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -229,7 +324,8 @@
 
     // Load status on page load
     loadSyncStatus();
-    setInterval(loadSyncStatus, 5000);
+    loadFleetingStatus();
+    setInterval(() => { loadSyncStatus(); loadFleetingStatus(); }, 5000);
   </script>
 </body>
 </html>
