@@ -905,7 +905,7 @@ Diff each pair against its per-side baselines and apply title/status/tag changes
 
 ### Changes Required:
 
-- [ ] 3.1 Mapping
+- [x] 3.1 Mapping
 
 **File**: `modules/notion-to-fleeting-notes/mapping.js`
 
@@ -953,7 +953,7 @@ export function fileName(title) {
 
 `undefined` = unmappable → property skipped, error logged in summary.
 
-- [ ] 3.2 Planner diff for `sync` actions
+- [x] 3.2 Planner diff for `sync` actions
 
 **File**: `modules/notion-to-fleeting-notes/reconcile.js` — add `diffPair(row, file, pair, map)`; `planActions` takes `map` and emits `sync` only when changes exist.
 
@@ -993,7 +993,7 @@ export function diffPair(row, file, pair, map) {
 
 Rules encoded: Obsidian side wins per property; missing vault `status` never pushed; Archived/Dropped in Notion stays (vault `3-completed/done` unchanged vs baseline → no push); tag deltas only, vault-only tags (`fixedTags`) never pushed.
 
-- [ ] 3.3 Executor for `sync`
+- [x] 3.3 Executor for `sync`
 
 **File**: `modules/notion-to-fleeting-notes/sync.js`
 
@@ -1024,7 +1024,7 @@ case 'sync': {
 
 `vault.scanOne(rel)` re-reads one file (add to `vault.js`). Baselines are set from post-write values on both sides, so the next run sees no change (no echo). Before planning, `sync` builds `map = createMapping(cfg, { customStatuses: vault.customStatuses(), vaultTags: vault.tagIndex(), notionOptions: optionsOf(await notion.getDatabase(cfg.databaseId), cfg) })`. Dry run includes `changes` per `sync` action.
 
-- [ ] 3.4 Tests
+- [x] 3.4 Tests
 
 - `test/mapping.test.js`: status both ways incl. `0-open/pending` → Not started, `1-onHold/blocked` → On-hold, unknown → `undefined`, value missing from `customStatuses` → `undefined`; tags: `Psychology` → `psychology`, `Self-help` → `self-help`, `Religion` with vault `notion/religion` → `notion/religion`, `Software Engineer` alias → `software-engineering`, unknown → `notion/<kebab>`; reverse: `fleeting-note` → `null`, `notion/general` → `General` option, `philosophy/ethics` → `Philosophy` (root-segment fallback), `foo/bar` with no matching option → pass-through `foo/bar`, comma stripped; `fileName` keeps `?` and `’`, replaces `/` and `:`.
 - `test/reconcile.test.js` additions: no change → no `sync` action; Notion status change → vault status; vault status change → Notion; both → Obsidian wins + `conflicts: ['status']`; Archived/Dropped with unchanged vault `3-completed/done` → no push; vault with missing status never pushes; tag add in vault → `tagsAdd` Notion; tag removed in Notion → removed in vault; same tag touched both sides → vault wins; title change in Notion → `relPath`; file rename → Notion title.
@@ -1033,7 +1033,7 @@ case 'sync': {
 ### Success Criteria:
 
 #### Automated Verification:
-- [ ] Tests pass: `mise //notion:test`
+- [x] Tests pass: `mise //notion:test`
 - [ ] Second consecutive real run is a no-op: `curl -s -X POST localhost:3100/api/fleeting-notes/sync >/dev/null; curl -s -X POST localhost:3100/api/fleeting-notes/sync | jq '.pushed + .pulled + .renamed'` → `0`
 
 #### Manual Verification:
