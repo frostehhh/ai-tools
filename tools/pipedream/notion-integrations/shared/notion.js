@@ -1,5 +1,5 @@
 export const BASE = 'https://api.notion.com/v1';
-export const pageId = (s) => s?.replace(/-/g, '').match(/[0-9a-f]{32}/gi)?.at(-1)?.toLowerCase() ?? null;
+export const pageId = (s) => s?.replace(/-/g, '').match(/[0-9a-f]{32,}/gi)?.at(-1)?.slice(-32).toLowerCase() ?? null;
 
 export function createNotion(proxy) {
   const call = (url, opts) => proxy.request('notion', url, opts);

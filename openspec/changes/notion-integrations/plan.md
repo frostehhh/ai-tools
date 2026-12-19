@@ -546,7 +546,7 @@ run = "echo 'Background services started'"
 - [x] No stale references: `rg -n "notion-to-google-calendar|notion-gcal|sync\.config\.json|sync-state\.db" --glob '!openspec/changes/notion-gcal-two-way-sync/**' --glob '!**/node_modules/**' --glob '!openspec/changes/create-opencode-summary-plugin/**' --glob '!openspec/changes/notion-integrations/**'` returns nothing
 - [x] Mise sees tasks: `mise tasks --all | grep -E '//notion:(dev|test)'` and `(cd tools/herdr-plugins && mise tasks | grep -E '^notion(:stop|:restart)?\b')`
 - [x] Server starts and keeps state: `(cd tools/herdr-plugins && mise run notion) && sleep 3 && curl -s localhost:3100/api/gcal/sync-status | jq '.syncedCount > 0'`
-- [ ] Manual sync works: `curl -s -X POST localhost:3100/api/gcal/sync | jq '.success, .created, .errors'` → `true`, `0`, `[]`
+- [x] Manual sync works: `curl -s -X POST localhost:3100/api/gcal/sync | jq '.success, .created, .errors'` → `true`, `0`, `[]`
 - [x] Stop/restart: `(cd tools/herdr-plugins && mise run notion:restart) && sleep 3 && curl -sf localhost:3100/api/modules`
 
 #### Manual Verification:
@@ -885,14 +885,14 @@ const describe = (a) => ({ type: a.type, pageId: a.row?.pageId ?? a.pageId, titl
 #### Automated Verification:
 - [x] Tests pass: `mise //notion:test`
 - [x] Config validates with new module: `cd tools/pipedream/notion-integrations && node -e "import('./config.js').then(m => console.log(Object.keys(m.loadConfig().modules)))"`
-- [ ] Notion DB reachable through Pipedream: `curl -s localhost:3100/api/fleeting-notes/schema | jq 'keys'` lists `Name`, `Status`, `Tags`
-- [ ] Dry run counts: `curl -s -X POST 'localhost:3100/api/fleeting-notes/sync?dryRun=1' | jq '[.actions[].type] | group_by(.) | map({(.[0]): length}) | add'` → `adopt: 56`, `createRow: 9`, `createFile` = Notion rows not in vault
+- [x] Notion DB reachable through Pipedream: `curl -s localhost:3100/api/fleeting-notes/schema | jq 'keys'` lists `Name`, `Status`, `Tags`
+- [x] Dry run counts: `curl -s -X POST 'localhost:3100/api/fleeting-notes/sync?dryRun=1' | jq '[.actions[].type] | group_by(.) | map({(.[0]): length}) | add'` → `adopt: 56`, `createRow: 9`, `createFile` = Notion rows not in vault
 - [x] Vault untouched: `git -C ~/Obsidian/Odyssey status --porcelain "Fleeting Notes/"` empty after a real run
 
 #### Manual Verification:
-- [ ] Before the first real run, share the Fleeting Notes database with the Pipedream Notion connection if `/schema` returns 404
-- [ ] Review the dry-run list in the UI; confirm the `createFile` titles are real Notion rows missing from the vault
-- [ ] `Status` property type in `/schema` is `status` (else set `notion.statusPropertyType: "select"`)
+- [x] Before the first real run, share the Fleeting Notes database with the Pipedream Notion connection if `/schema` returns 404
+- [x] Review the dry-run list in the UI; confirm the `createFile` titles are real Notion rows missing from the vault
+- [x] `Status` property type in `/schema` is `status` (else set `notion.statusPropertyType: "select"`)
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
@@ -1034,7 +1034,7 @@ case 'sync': {
 
 #### Automated Verification:
 - [x] Tests pass: `mise //notion:test`
-- [ ] Second consecutive real run is a no-op: `curl -s -X POST localhost:3100/api/fleeting-notes/sync >/dev/null; curl -s -X POST localhost:3100/api/fleeting-notes/sync | jq '.pushed + .pulled + .renamed'` → `0`
+- [x] Second consecutive real run is a no-op: `curl -s -X POST localhost:3100/api/fleeting-notes/sync >/dev/null; curl -s -X POST localhost:3100/api/fleeting-notes/sync | jq '.pushed + .pulled + .renamed'` → `0`
 
 #### Manual Verification:
 - [ ] Change a linked note's `status` in Obsidian (TaskNotes) → Sync now → Notion row status updated
@@ -1108,11 +1108,11 @@ Order inside a run: all `sync`/`adopt`/`forget` first, then creates (planner alr
 #### Automated Verification:
 - [x] Tests pass: `mise //notion:test`
 - [ ] Spike: `cd tools/pipedream/notion-integrations && node scripts/proxy-spike.js <throwawayFleetingPageId>` prints markdown length
-- [ ] After first real run: `cd ~/Obsidian/Odyssey/"Fleeting Notes/Notes" && grep -L '^source_url:' *.md | wc -l` → `0`
-- [ ] Second run no-op: `curl -s -X POST localhost:3100/api/fleeting-notes/sync | jq '.createdFiles + .createdRows + .pushed + .pulled'` → `0`
+- [x] After first real run: `cd ~/Obsidian/Odyssey/"Fleeting Notes/Notes" && grep -L '^source_url:' *.md | wc -l` → `0`
+- [x] Second run no-op: `curl -s -X POST localhost:3100/api/fleeting-notes/sync | jq '.createdFiles + .createdRows + .pushed + .pulled'` → `0`
 
 #### Manual Verification:
-- [ ] The 9 previously unlinked notes exist in Notion with sensible tags/status; no duplicate rows
+- [x] The 9 previously unlinked notes exist in Notion with sensible tags/status; no duplicate rows
 - [ ] Create a Notion row with body text → Sync now → new vault note with body and correct frontmatter, shows in TaskNotes views
 - [ ] Create a vault note via QuickAdd "Fleeting Note" → Sync now → Notion row appears, note gains `source_url` / `Source: Notion`
 
